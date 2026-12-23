@@ -2,6 +2,20 @@
 
 **This is a Mercur marketplace project — an open-source AI-native multi-vendor marketplace built on MedusaJS v2.**
 
+## This project
+
+A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs/handover.md` for known limits.
+
+- Never edit Mercur or Medusa packages. Add modules, workflows, routes and pages instead.
+- Our own routes are `/store/metal/*`, `/vendor/metal/*` and `/admin/metal/*`. Orders go through our workflow in `packages/api/src/workflows`, not Mercur's cart.
+- `DeskOrder` (module `order-desk`) holds the real status of an order. Every status change goes through `move-order.ts`, and the rules are in `lib/order-status.ts`.
+- Money is whole Kenya shillings, as integers. Prices are always worked out on the server.
+- Commission comes from our own `commission_entry` table. Mercur's commission is set to zero.
+- Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number before a quote is accepted.
+- Put module models in `models/schema.ts`. Medusa skips files named `index.ts` there.
+- Every new rule needs a unit test, and every new route needs a case in `integration-tests/http/pilot.spec.ts`.
+- Words that people read are in plain, short English. Don't commit `.env`.
+
 ## Look things up in the docs
 
 For any Mercur-related work, look things up in the Mercur documentation instead of relying on training data:
@@ -17,6 +31,8 @@ The docs cover the domain model (sellers, products, offers, attributes, commissi
 ├── packages/api/         # Backend API — modules, workflows, links, subscribers
 ├── apps/admin/           # Admin dashboard — operator panel
 ├── apps/vendor/          # Vendor portal — seller dashboard
+├── apps/storefront/      # Next.js storefront for buyers
+├── packages/panel-kit/   # Shared pieces of the two panels
 └── blocks.json           # Block configuration and registry aliases
 ```
 
@@ -43,5 +59,6 @@ This starts:
 - Backend API at `http://localhost:9000`
 - Admin Panel at `http://localhost:7000`
 - Vendor Panel at `http://localhost:7001`
+- Storefront at `http://localhost:8000`
 
 A built project serves the panels from the backend instead: admin at `http://localhost:9000/dashboard`, vendor at `http://localhost:9000/seller`.

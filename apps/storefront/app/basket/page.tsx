@@ -5,6 +5,7 @@ import { BasketSummary } from "@/components/basket-summary"
 import { Drawing } from "@/components/drawing"
 import { Quantity } from "@/components/quantity"
 import { api, type ApiError, setBasket, useBasket } from "@/lib/client"
+import { itemHref } from "@/lib/format"
 import type { Draft } from "@/lib/types"
 
 export default function Basket() {
@@ -39,7 +40,7 @@ export default function Basket() {
             <li key={`${l.offer_id}-${l.width_mm}-${l.height_mm}`} className="row" style={{ flexWrap: "nowrap", alignItems: "start" }}>
               <div style={{ width: "5rem", flex: "none" }}><Drawing category={l.category} width={l.width_mm} height={l.height_mm} /></div>
               <div className="stack-sm" style={{ flex: 1 }}>
-                <h3><Link href={`/items/${l.handle}`}>{l.title}</Link></h3>
+                <h3><Link href={itemHref(l.handle, l.workshop)}>{l.title}</Link></h3>
                 {l.width_mm && <span className="muted num">{l.width_mm}{l.height_mm ? ` × ${l.height_mm}` : ""} mm</span>}
                 <div className="row">
                   <Quantity value={l.quantity} label={l.title} onChange={(quantity) => setBasket(lines.map((x, n) => (n === i ? { ...x, quantity } : x)))} />

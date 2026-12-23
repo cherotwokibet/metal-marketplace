@@ -20,14 +20,14 @@ export default async function Home() {
         <div className="hero-art"><Drawing category="gates" width={3600} height={2100} dimensions label="Drawing of a double gate, 3600 by 2100 millimetres" /></div>
       </section>
 
-      <section className="stack">
+      {items.length > 0 && <section className="stack">
         <h2>What do you need?</h2>
         <nav aria-label="Categories" className="cats">
           {categoriesOf(items).map((c) => <Link key={c.handle} href={`/items?category=${c.handle}`}>{c.name}</Link>)}
         </nav>
         <div className="grid">{items.slice(0, 8).map((i) => <ItemCard key={i.offer_id} item={i} />)}</div>
         <div><Link href="/items" className="btn plain">See all items</Link></div>
-      </section>
+      </section>}
 
       <section className="split">
         <div className="stack">

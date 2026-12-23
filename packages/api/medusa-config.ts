@@ -16,10 +16,12 @@ const dashboardAppDir = (name: string) => {
   return fs.existsSync(bundled) ? bundled : path.join(__dirname, `../../apps/${name}`)
 }
 
-const isProduction = process.env.NODE_ENV === 'production'
+// Builds read this file too (`medusa build`, and `vite build` for the panels) and need no secrets.
+// Failing there would make the panels fall back to the wrong base path.
+const checkSecrets = process.env.NODE_ENV === 'production' && !process.argv.includes('build')
 const secret = (name: 'JWT_SECRET' | 'COOKIE_SECRET') => {
   const value = process.env[name]
-  if (isProduction && (!value || value.length < 32)) {
+  if (checkSecrets && (!value || value.length < 32)) {
     throw new Error(`Set ${name} to a random value of at least 32 characters`)
   }
   return value || 'supersecret'
@@ -50,13 +52,27 @@ const fileProvider = process.env.S3_BUCKET
       options: {
         backend_url: process.env.FILE_BACKEND_URL || 'http://localhost:9000/static',
         // Identity documents stay out of the folder that is served to the web.
-        private_upload_dir: path.join(process.cwd(), 'private-uploads'),
+        private_upload_dir: path.join(process.cwd(), 'private/uploads'),
       },
     }
+
+// With Redis, alerts and half-finished workflows survive a restart, and locks hold across servers.
+const redisModules = redisUrl
+  ? [
+      { resolve: '@medusajs/medusa/event-bus-redis', options: { redisUrl } },
+      { resolve: '@medusajs/medusa/workflow-engine-redis', options: { redis: { redisUrl } } },
+      {
+        resolve: '@medusajs/medusa/locking',
+        options: { providers: [{ resolve: '@medusajs/medusa/locking-redis', id: 'locking-redis', is_default: true, options: { redisUrl } }] },
+      },
+    ]
+  : []
 
 module.exports = withMercur({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    // One 'server' and one 'worker' in production if load needs it; 'shared' does both jobs.
+    workerMode: (process.env.WORKER_MODE as 'shared' | 'worker' | 'server') || 'shared',
     redisUrl,
     http: {
       storeCors: process.env.STORE_CORS!,
@@ -71,6 +87,7 @@ module.exports = withMercur({
     seller_registration: true
   },
   modules: [
+    ...redisModules,
     { resolve: './src/modules/size-pricing' },
     { resolve: './src/modules/quotes' },
     { resolve: './src/modules/payment-records' },

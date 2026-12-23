@@ -11,6 +11,9 @@ export const dayTime = (iso: string) =>
 export const rateLabel = (p: Pricing) =>
   p.mode === "fixed" ? kes(p.rate) : `${kes(p.rate)} per ${p.mode === "per_sqft" ? "sq ft" : "metre"}`
 
+/** Several workshops can sell the same product, so the link says whose it is. */
+export const itemHref = (handle: string, workshop: string) => `/items/${handle}?from=${workshop}`
+
 export const days = (n: number) => (n === 0 ? "In stock" : n === 1 ? "Ready in 1 day" : `Ready in ${n} days`)
 
 export const statusText: Record<Status, string> = {

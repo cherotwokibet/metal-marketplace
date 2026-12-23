@@ -29,7 +29,7 @@ export type Zone = {
 }
 
 export type BasketLine = {
-  offer_id: string; handle: string; title: string; category: string; quantity: number
+  offer_id: string; handle: string; workshop: string; title: string; category: string; quantity: number
   width_mm: number | null; height_mm: number | null
 }
 

@@ -71,6 +71,20 @@ medusaIntegrationTestRunner({
       expect(item("window-frame-4x4").pricing).toMatchObject({ mode: "fixed", rate: 6800 })
     })
 
+    it("lets a workshop sell a catalogue item once and change its price", async () => {
+      const { addable } = await ok("get", "/vendor/metal/pricing", gates)
+      const bracket = addable.find((a: Any) => a.title === "Shelf bracket, pair")
+      const rule = { mode: "fixed", rate: 500, size_class: "S", lead_time_days: 1 }
+      const { rule: saved } = await ok("post", "/vendor/metal/pricing", gates, { variant_id: bracket.variant_id, ...rule })
+      expect(await call("post", "/vendor/metal/pricing", gates, { variant_id: bracket.variant_id, ...rule })).toMatchObject({ status: 400, message: "You already sell this item" })
+
+      const rate = async () => (await ok("get", "/store/metal/items", pub)).items.filter((i: Any) => i.handle === "shelf-bracket-pair").map((i: Any) => i.pricing.rate).sort()
+      expect(await rate()).toEqual([450, 500])
+      await ok("post", `/vendor/metal/pricing/${saved.offer_id}`, gates, { ...rule, rate: 520 })
+      expect(await rate()).toEqual([450, 520])
+      expect((await call("post", `/vendor/metal/pricing/${saved.offer_id}`, windows, { ...rule, rate: 1 })).status).toBe(404)
+    })
+
     it("prices on the server and ignores a price sent by the browser", async () => {
       const line = { offer_id: item("square-bar-window-grill").offer_id, quantity: 2, width_mm: 1200, height_mm: 1200, unit_price: 1 }
       const { workshops } = await ok("post", "/store/metal/price", pub, { lines: [line], method: "pickup" })

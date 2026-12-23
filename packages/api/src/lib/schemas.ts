@@ -80,6 +80,8 @@ export const offerPricing = z.object({
   material: optionalText(60), gauge: optionalText(60), finish: optionalText(60),
 })
 
+export const newOffer = offerPricing.extend({ variant_id: text(60) })
+
 // These save part of a profile, so a field that isn't sent must stay undefined and untouched.
 const patchText = (max: number) => z.string().trim().max(max).nullable().optional()
 export const workshopSelf = z.object({

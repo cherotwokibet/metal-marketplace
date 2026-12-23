@@ -1,0 +1,10 @@
+**/node_modules
+**/.env
+**/.next
+**/dist
+**/.medusa
+**/coverage
+packages/api/static
+packages/api/private
+.git
+docs

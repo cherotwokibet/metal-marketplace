@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [items, workshops] = await Promise.all([getItems(), getWorkshops()])
   return [
     ...["", "/items", "/quote", "/workshops", "/refunds", "/terms", "/privacy"],
-    ...items.map((i) => `/items/${i.handle}`),
+    ...new Set(items.map((i) => `/items/${i.handle}`)),
     ...workshops.map((w) => `/workshops/${w.handle}`),
   ].map((path) => ({ url: `${site.url}${path}` }))
 }

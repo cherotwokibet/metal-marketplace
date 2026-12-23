@@ -1,0 +1,48 @@
+# docker compose up -d                 only the database and Redis, for development
+# docker compose --profile full up -d  everything, from built images (fill in deploy/.env first)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: metal_marketplace
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
+  redis:
+    image: redis:7-alpine
+    # Queued alerts live here, so nothing may be evicted and it is saved to disk.
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis:/data]
+  migrate:
+    profiles: [full]
+    image: metal-api
+    build: &api-build { context: ., dockerfile: deploy/api.Dockerfile, args: { MERCUR_BACKEND_URL: "${API_URL:-http://localhost:9000}" } }
+    env_file: &api-env [{ path: deploy/.env, required: false }]
+    command: ["/app/packages/api/node_modules/.bin/medusa", "db:migrate"]
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    profiles: [full]
+    image: metal-api
+    build: *api-build
+    env_file: *api-env
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: [photos:/app/packages/api/.medusa/server/static, documents:/app/packages/api/.medusa/server/private/uploads]
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_started } }
+    restart: unless-stopped
+  storefront:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: deploy/storefront.Dockerfile
+      args:
+        NEXT_PUBLIC_SHOP_NAME: ${SHOP_NAME:-Metalwork Marketplace}
+        NEXT_PUBLIC_SHOP_PHONE: ${SHOP_PHONE:-}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:8000}
+    env_file: *api-env
+    environment: { MEDUSA_URL: "http://api:9000" }
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [api]
+    restart: unless-stopped
+volumes: { postgres: {}, redis: {}, photos: {}, documents: {} }

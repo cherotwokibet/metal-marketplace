@@ -1,0 +1,56 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MEDUSA_DISABLE_TELEMETRY: "true"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: package.json }
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+        working-directory: packages/api
+      - run: bun run test:unit
+        working-directory: packages/api
+      - run: bun run test:integration:http
+        working-directory: packages/api
+        env: { DB_HOST: localhost, DB_USERNAME: postgres, DB_PASSWORD: postgres }
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version-file: package.json }
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+        working-directory: apps/admin
+      - run: bun run lint
+        working-directory: apps/vendor
+      - run: bun run check-types
+        working-directory: apps/storefront
+      - run: docker build -f deploy/api.Dockerfile --build-arg MERCUR_BACKEND_URL=https://api.example.com .
+      - run: docker build -f deploy/storefront.Dockerfile .

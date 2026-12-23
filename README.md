@@ -1,138 +1,72 @@
-# Mercur Basic Template
+# Metalwork marketplace
 
-This template comes configured with the bare minimum to get started building your marketplace with Mercur.
+Buyers in Eldoret order construction metalwork by size, or ask workshops for quotes on custom jobs. They pay on delivery, at the workshop, or by a deposit for custom work. There is no online payment in the pilot.
 
-## Quick Start
+| Part | Folder | Local address |
+| --- | --- | --- |
+| Storefront for buyers (Next.js) | `apps/storefront` | http://localhost:8000 |
+| Staff panel | `apps/admin` | http://localhost:7000 |
+| Workshop panel | `apps/vendor` | http://localhost:7001 |
+| Backend and API (Medusa 2 and Mercur 2.5) | `packages/api` | http://localhost:9000 |
+| Shared pieces of both panels | `packages/panel-kit` | |
 
-To spin up this template locally, follow these steps:
+Guides: [staff, English and Swahili](docs/staff-guide.md), [managers](docs/admin-manual.md), [launch and handover](docs/handover.md).
 
-### Clone
+## Run it on your computer
 
-If you've already cloned this repo, skip to [Development](#development).
-
-### Development
-
-1. First [clone the repo](#clone) if you have not done so already
-
-2. Copy the example environment variables:
-
-```bash
-cd my-project
-cp packages/api/.env.template packages/api/.env
-```
-
-3. Update the `.env` file with your database connection string and other required variables:
-
-```
-DATABASE_URL=postgres://user:password@localhost:5432/mercur
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=your-super-secret-jwt-key
-COOKIE_SECRET=your-super-secret-cookie-key
-```
-
-4. Install dependencies and start the dev server:
+You need Node 22, [Bun](https://bun.sh) and Docker.
 
 ```bash
+docker compose up -d                                    # Postgres and Redis
 bun install
-bun dev
+cp packages/api/.env.template packages/api/.env
+cp apps/storefront/.env.template apps/storefront/.env
+cd packages/api
+bunx medusa db:migrate
+bun run seed                                            # sample workshops and products; prints a key
+bunx medusa user -e you@example.com -p choose-a-password
+cd ../..
 ```
 
-5. Open `http://localhost:9000` to access the Medusa backend
-6. Open `http://localhost:7000` to access the admin dashboard
-6. Open `http://localhost:7001` to access the vendor dashboard
+Put the key the seed prints into `MEDUSA_PUBLISHABLE_KEY` in `apps/storefront/.env`, then run `bun run dev`.
 
-That's it! Follow the on-screen instructions to login and create your first admin user.
+Without an SMS account, sign-in codes show on the sign-in page and in the server log. Sample workshops sign in as `anchor@demo.invalid`, `gates@demo.invalid` or `windows@demo.invalid` with the password `supersecret`.
 
-## What's Inside
-
-This monorepo includes the following packages and apps:
-
-### Apps and Packages
-
-- `packages/api` - The Medusa backend with all marketplace functionality
-- `apps/admin` - Admin dashboard customizations
-- `apps/vendor` - Vendor portal customizations
-
-### Project Structure
-
-```
-├── apps/
-│   ├── admin/          # Admin dashboard extensions
-│   └── vendor/         # Vendor portal extensions
-├── packages/
-│   └── api/            # Medusa backend
-│       ├── src/
-│       │   ├── api/         # Custom API routes
-│       │   ├── jobs/        # Background jobs
-│       │   ├── links/       # Module links
-│       │   ├── modules/     # Custom modules
-│       │   ├── scripts/     # CLI scripts
-│       │   ├── subscribers/ # Event subscribers
-│       │   └── workflows/   # Business workflows
-│       └── medusa-config.ts
-├── blocks.json         # Mercur blocks configuration
-├── package.json
-└── turbo.json
-```
-
-### Utilities
-
-This project has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [Turborepo](https://turborepo.dev/) for monorepo management
-- [Prettier](https://prettier.io) for code formatting
-
-## How It Works
-
-The Mercur basic template is built on top of [Medusa](https://medusajs.com) and is pre-configured for marketplace functionality.
-
-### Modules
-
-Custom modules allow you to extend the core functionality. See the [Modules](https://docs.medusajs.com/learn/fundamentals/modules) docs for details.
-
-### Workflows
-
-Workflows define multi-step business processes. See the [Workflows](https://docs.medusajs.com/learn/fundamentals/workflows) docs for details.
-
-### API Routes
-
-Custom API routes expose HTTP endpoints. See the [API Routes](https://docs.medusajs.com/learn/fundamentals/api-routes) docs for details.
-
-### Links
-
-Links define relationships between modules. See the [Links](https://docs.medusajs.com/learn/fundamentals/links) docs for details.
-
-## Adding Blocks
-
-You can extend your project with pre-built blocks using the Mercur CLI:
+## Check it
 
 ```bash
-bunx @mercurjs/cli add block-name
+cd packages/api
+bunx tsc --noEmit
+bun run test:unit                                       # prices, statuses, commission, codes
+DB_HOST=localhost DB_USERNAME=postgres DB_PASSWORD=postgres bun run test:integration:http
 ```
 
-Configure your block sources in `blocks.json`:
+GitHub runs these on every pull request, and also builds both Docker images.
 
-```json
-{
-  "aliases": {
-    "workflows": "packages/api/src/workflows",
-    "links": "packages/api/src/links",
-    "api": "packages/api/src/api",
-    "modules": "packages/api/src/modules"
-  },
-  "registries": {}
-}
-```
+## Put it on a server
 
-## Build
+This runs everything on one server with Docker. For managed hosting, use the same two Dockerfiles in `deploy/`, or connect `apps/storefront` to Vercel.
 
-To build all apps and packages:
+1. Copy `deploy/.env.template` to `deploy/.env` and fill it in. Leave `MEDUSA_PUBLISHABLE_KEY` empty for now.
+2. Start it: `docker compose --env-file deploy/.env --profile full up -d --build`
+3. Add the areas and categories: `docker compose exec api /app/packages/api/node_modules/.bin/medusa exec ./src/scripts/seed.js`
+4. Put the printed key into `deploy/.env` and run step 2 again.
+5. Create a staff account: `docker compose exec api /app/packages/api/node_modules/.bin/medusa user -e EMAIL -p PASSWORD`
+6. Put a proxy such as Caddy or Cloudflare Tunnel in front, for HTTPS. It must send the visitor's address as `X-Real-IP`, because the limit on SMS codes uses it.
+
+The panels are built for one address (`API_URL`), so staging and production each need their own image. Migrations run each time the stack starts. Take a backup before each release.
+
+Keep `DOCUMENTS_KEY` in the password manager. Without it, workshop identity documents can't be opened again.
+
+## Back up and restore
 
 ```bash
-bun run build
+# Every day, copied off the server
+docker compose exec -T postgres pg_dump -U postgres -Fc metal_marketplace > backup-$(date +%F).dump
+
+# Restore into a new database first, and look at it before switching over
+docker compose exec -T postgres createdb -U postgres restored
+docker compose exec -T postgres pg_restore -U postgres --no-owner -d restored < backup-2027-01-31.dump
 ```
 
-## Questions
-
-If you have any issues or questions start a [GitHub discussion](https://github.com/mercurjs/mercur/discussions).
+To switch over, change the database name in `DATABASE_URL` to `restored` and start the stack again. Photos and documents are in R2, or in the `photos` and `documents` volumes if you don't use R2. Back those up too.

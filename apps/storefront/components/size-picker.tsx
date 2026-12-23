@@ -41,7 +41,7 @@ export function SizePicker({ item, children }: { item: Item; children: ReactNode
   function add() {
     setTried(true)
     if ("problem" in result) return
-    addToBasket({ offer_id: item.offer_id, handle: item.handle, title: item.title, category, quantity, width_mm: w, height_mm: h })
+    addToBasket({ offer_id: item.offer_id, handle: item.handle, workshop: item.workshop.handle, title: item.title, category, quantity, width_mm: w, height_mm: h })
     setAdded(true)
   }
 

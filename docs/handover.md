@@ -1,0 +1,36 @@
+# Launch and handover
+
+## Before launch
+
+Decisions for the client. The system runs on placeholders until these are set:
+- [ ] Shop name and phone number
+- [ ] Delivery areas and fees. The current ones are made up.
+- [ ] Commission rates, now 10% and 7%
+- [ ] Orders to other towns. They are now paid in full before dispatch.
+- [ ] Which workshops join, and their real products, prices and photos
+
+Accounts, all in the client's name:
+- [ ] Domain, hosting and Cloudflare R2. Use one bucket for photos and turn on its public address.
+- [ ] Africa's Talking, with an approved sender name. **Buyers can't sign in on the live site until this works.**
+- [ ] WhatsApp Cloud API, with the templates in `packages/api/src/lib/alerts.ts` approved by Meta. Until then alerts go by SMS.
+- [ ] Uptime and error monitoring, such as Better Stack and Sentry
+
+Checks:
+- [ ] A lawyer has reviewed the privacy, terms and refund pages. Take off their "Draft" notes after that.
+- [ ] The client is registered with the Data Protection Commissioner if the law requires it
+- [ ] A fluent speaker has checked the Swahili staff guide
+- [ ] `SEED_DEMO` is not set on the live server
+- [ ] A backup has been restored once
+- [ ] A real order has gone from start to finish on a cheap Android phone on mobile data
+
+## Known limits
+- Stock isn't counted or held. Everything is treated as made to order.
+- Mercur's own order pages are hidden, because they would show every order as unpaid.
+- SMS and WhatsApp alerts are in English only, and so is the storefront.
+- The app shows an "offline" page without internet. It can't take orders offline.
+- A buyer keeps the same account only while they keep the same phone number.
+- Deploying to staging or production is a manual step. CI tests and builds, but doesn't deploy until hosting is chosen.
+- SMS, WhatsApp and R2 have been written to their documentation but not tried with real accounts.
+
+## Phase 2
+M-Pesa STK push and cards, payouts to workshops, stock, workshops signing up by themselves, Swahili screens, an Android app, then accounts for contractors.

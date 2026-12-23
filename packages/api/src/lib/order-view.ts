@@ -13,6 +13,17 @@ async function sellerNames(container: MedusaContainer, ids: string[]) {
   return new Map((data as { id: string; name: string; handle: string }[]).map((s) => [s.id, { name: s.name, handle: s.handle }]))
 }
 
+/** When the payments first added up to the deposit, or null while they don't. */
+function depositPaidAt(records: { amount: number; received_at: Date; voided_at: Date | null }[], deposit: number, confirmedAt: Date | null) {
+  if (deposit === 0) return confirmedAt
+  let paid = 0
+  for (const r of records.filter((r) => !r.voided_at)) {
+    paid += r.amount
+    if (paid >= deposit) return r.received_at
+  }
+  return null
+}
+
 /** Rows for lists: status, money and who, without the handover code. */
 export async function orderRows(container: MedusaContainer, orders: Desk[]) {
   const { payments } = services(container)
@@ -71,7 +82,8 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     zone_name: zones[0]?.name ?? null,
     events: events.map(({ from_status, to_status, actor, note, created_at }) => ({ from_status, to_status, actor, note: viewer === "buyer" && actor !== "buyer" && to_status === "confirmed" ? null : note, created_at })),
     payments: records.filter((r) => viewer === "admin" || !r.voided_at),
-    milestones,
+    // The deposit step follows the money, so nobody has to tick it and removing a wrong payment undoes it.
+    milestones: milestones.map((m) => (m.position === 0 && !m.done_at ? { ...m, done_at: depositPaidAt(records, m.amount, order.confirmed_at) } : m)),
     disputes,
     workshop_contact: profile
       ? { phone: profile.phone, till_number: profile.till_number, address: profile.address, opening_hours: profile.opening_hours, lat: profile.lat, lng: profile.lng }

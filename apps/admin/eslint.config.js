@@ -23,4 +23,9 @@ export default defineConfig([
       },
     },
   },
+  {
+    // Mercur's file routes must export `config` beside the page, which this hot-reload rule forbids.
+    files: ['src/routes/**/page.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

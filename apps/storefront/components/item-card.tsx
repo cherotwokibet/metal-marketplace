@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { days, rateLabel } from "@/lib/format"
+import { days, itemHref, rateLabel } from "@/lib/format"
 import type { Item, Rating } from "@/lib/types"
 import { Drawing } from "./drawing"
 
@@ -8,7 +8,7 @@ export const RatingText = ({ rating }: { rating: Rating }) =>
 
 export function ItemCard({ item }: { item: Item }) {
   return (
-    <Link href={`/items/${item.handle}`} className="item">
+    <Link href={itemHref(item.handle, item.workshop.handle)} className="item">
       <div className="art">
         {item.thumbnail ? <img src={item.thumbnail} alt="" loading="lazy" /> : <Drawing category={item.categories[0]?.handle ?? ""} />}
       </div>
