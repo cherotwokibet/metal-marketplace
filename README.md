@@ -45,28 +45,8 @@ GitHub runs these on every pull request, and also builds both Docker images.
 
 ## Put it on a server
 
-This runs everything on one server with Docker. For managed hosting, use the same two Dockerfiles in `deploy/`, or connect `apps/storefront` to Vercel.
+[docs/launch.md](docs/launch.md) goes through it step by step. Everything runs on one server with Docker, and `deploy/server.sh` does the work: setup, releases, checks, rollback and backups.
 
-1. Copy `deploy/.env.template` to `deploy/.env` and fill it in. Leave `MEDUSA_PUBLISHABLE_KEY` empty for now.
-2. Start it: `docker compose --env-file deploy/.env --profile full up -d --build`
-3. Add the areas and categories: `docker compose exec api /app/packages/api/node_modules/.bin/medusa exec ./src/scripts/seed.js`
-4. Put the printed key into `deploy/.env` and run step 2 again.
-5. Create a staff account: `docker compose exec api /app/packages/api/node_modules/.bin/medusa user -e EMAIL -p PASSWORD`
-6. Put a proxy such as Caddy or Cloudflare Tunnel in front, for HTTPS. It must send the visitor's address as `X-Real-IP`, because the limit on SMS codes uses it.
+The panels are built for one address (`API_URL`), so staging and production each need their own server or their own build. Migrations run each time the stack starts.
 
-The panels are built for one address (`API_URL`), so staging and production each need their own image. Migrations run each time the stack starts. Take a backup before each release.
-
-Keep `DOCUMENTS_KEY` in the password manager. Without it, workshop identity documents can't be opened again.
-
-## Back up and restore
-
-```bash
-# Every day, copied off the server
-docker compose exec -T postgres pg_dump -U postgres -Fc metal_marketplace > backup-$(date +%F).dump
-
-# Restore into a new database first, and look at it before switching over
-docker compose exec -T postgres createdb -U postgres restored
-docker compose exec -T postgres pg_restore -U postgres --no-owner -d restored < backup-2027-01-31.dump
-```
-
-To switch over, change the database name in `DATABASE_URL` to `restored` and start the stack again. Photos and documents are in R2, or in the `photos` and `documents` volumes if you don't use R2. Back those up too.
+Keep `deploy/.env` and `deploy/backup.env` in the password manager. Without `DOCUMENTS_KEY`, workshop identity documents can't be opened again. Without `RESTIC_PASSWORD`, neither can the backup copies.

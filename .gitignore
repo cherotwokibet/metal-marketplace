@@ -42,3 +42,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Server settings with passwords
+deploy/backup.env

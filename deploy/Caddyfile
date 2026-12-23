@@ -1,0 +1,30 @@
+# HTTPS for the shop, and for the API with both panels. Certificates are fetched and renewed by themselves.
+# The addresses come from SITE_URL and API_URL in deploy/.env.
+{
+	{$CADDY_GLOBAL}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+{$SITE_URL} {
+	import common
+	reverse_proxy storefront:8000 {
+		# Set here, never taken from the visitor: the limit on SMS codes counts this address.
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+{$API_URL} {
+	import common
+	header X-Content-Type-Options nosniff
+	request_body {
+		max_size 50MB
+	}
+	reverse_proxy api:9000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
