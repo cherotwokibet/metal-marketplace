@@ -10,7 +10,7 @@ Buyers in Eldoret order construction metalwork by size, or ask workshops for quo
 | Backend and API (Medusa 2 and Mercur 2.5) | `packages/api` | http://localhost:9000 |
 | Shared pieces of both panels | `packages/panel-kit` | |
 
-Guides: [staff, English and Swahili](docs/staff-guide.md), [managers](docs/admin-manual.md), [launch and handover](docs/handover.md).
+Guides: [staff, English and Swahili](docs/staff-guide.md), [managers](docs/admin-manual.md), [launch and handover](docs/handover.md), [the free online demo](docs/demo.md).
 
 ## Run it on your computer
 

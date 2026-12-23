@@ -72,6 +72,7 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .rows a.fill { display: block; color: inherit; text-decoration: none; }
 .rows a.fill:hover h3 { text-decoration: underline; }
 .notice { background: var(--primer-wash); border-radius: 6px; padding: .85rem 1rem; }
+#main > .notice:first-child { margin-bottom: 1.25rem; }
 .notice.good { background: var(--good-wash); }
 .error { color: #8d1f14; font-weight: 500; }
 .tag { display: inline-block; border-radius: 3px; padding: .1rem .5rem; background: #dfe5e7; font-weight: 600; font-size: .9375rem; white-space: nowrap; }
