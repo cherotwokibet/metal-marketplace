@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { lastDays } from "../../../../lib/last-days"
 import { ORDER_STATUSES } from "../../../../lib/order-status"
 import { ratingsBySeller } from "../../../../lib/ratings"
 import { services } from "../../../../lib/services"
@@ -41,6 +42,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     to_quote: { count: unquoted.length, oldest: unquoted.slice(0, 5).map((r) => ({ id: r.id, display_id: r.display_id, item_type: r.item_type, quantity: r.quantity, created_at: r.created_at })) },
     problems_to_answer: disputes.filter((d) => !d.workshop_reply).length,
     items_without_price: offers.filter((o) => !rules.some((r) => r.offer_id === o.id)).length,
+    on_open_orders: { expected: live.reduce((n, o) => n + o.total, 0), received: received.reduce((n, p) => n + p.amount, 0) },
+    sales_by_day: lastDays(done, (o) => o.completed_at, (o) => o.total),
     still_to_collect: live.reduce((n, o) => n + o.total, 0) - received.reduce((n, p) => n + p.amount, 0),
     commission_owed: commission.reduce((n, c) => n + c.amount, 0),
     last_30_days: { completed: done.length, sales: done.reduce((n, o) => n + o.total, 0) },

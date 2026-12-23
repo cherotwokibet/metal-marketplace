@@ -7,7 +7,7 @@ const NOT_IN_PILOT = [
 
 /** Our own pages come first, because the first page in the list is where people land. */
 export default defineNavigationConfig({
-  groups: [{ id: "catalogue", label: "Catalogue", rank: 0 }],
+  groups: [{ id: "work", label: "Orders", rank: 0 }, { id: "catalogue", label: "My workshop", rank: 1 }],
   items: [
     ...NOT_IN_PILOT.map((id) => ({ id, hidden: true })),
     { id: "products", group: "catalogue", rank: 10 }, { id: "reviews", group: "catalogue", rank: 11 },

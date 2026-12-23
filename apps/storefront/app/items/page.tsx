@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Icon, kindIcon } from "@/components/icons"
 import { FilterForm } from "@/components/filter-form"
 import { ItemCard } from "@/components/item-card"
 import { categoriesOf } from "@/lib/categories"
@@ -27,12 +28,16 @@ export default async function Items({ searchParams }: Props) {
   const heading = f.q ? `Results for “${f.q}”` : chosen?.name ?? "Items and prices"
   return (
     <div className="stack">
-      <div className="stack-sm">
+      <div className="page-head">
         <h1>{heading}</h1>
-        <p className="muted" role="status">{shown.length} {shown.length === 1 ? "item" : "items"}</p>
+        <p className="muted" role="status">{shown.length} {shown.length === 1 ? "item" : "items"} from checked workshops</p>
       </div>
+      <nav aria-label="Kinds" className="cats">
+        <Link href="/items" aria-current={!chosen && !f.q ? "page" : undefined}>All</Link>
+        {categories.map((c) => <Link key={c.handle} href={`/items?category=${c.handle}`} aria-current={c === chosen ? "page" : undefined}><Icon name={kindIcon(c.handle)} size={20} />{c.name}</Link>)}
+      </nav>
       <div className="listing">
-        <FilterForm key={JSON.stringify(f)} filters={{ ...f, category: chosen?.handle }} categories={categories} materials={materialsOf(items)} />
+        <FilterForm key={JSON.stringify(f)} filters={{ ...f, category: chosen?.handle }} materials={materialsOf(items)} />
         {shown.length ? (
           <div className="grid">{shown.map((i) => <ItemCard key={i.offer_id} item={i} />)}</div>
         ) : (

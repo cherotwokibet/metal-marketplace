@@ -21,7 +21,8 @@ export function useSize(start?: { width?: number | null; height?: number | null 
     setHeight(convert(height))
     setUnitOnly(next)
   }
-  return { unit, setUnit, width, setWidth, height, setHeight, w: toMm(width, unit), h: toMm(height, unit) }
+  const setMm = (w: number, h: number) => { setWidth(show(w, unit)); setHeight(show(h, unit)) }
+  return { unit, setUnit, setMm, width, setWidth, height, setHeight, w: toMm(width, unit), h: toMm(height, unit) }
 }
 
 export const UnitSelect = ({ id, unit, onChange }: { id: string; unit: Unit; onChange: (u: Unit) => void }) => (

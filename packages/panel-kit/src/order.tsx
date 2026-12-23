@@ -33,9 +33,11 @@ export function OrderTable({ orders, onOpen, empty }: { orders: OrderRow[]; onOp
       {orders.map((o) => (
         <li key={o.order_id} className="py-3">
           <Row spread>
+            <div style={{ display: "flex", gap: 14, alignItems: "center", minWidth: 0 }}>
+            <span className="mk-ref">#{o.display_no}</span>
             <Stack gap={2}>
               <Row>
-                <Text weight="plus">#{o.display_no} {o.buyer_name}</Text><OrderStatus status={o.status} />
+                <Text weight="plus">{o.buyer_name}</Text><OrderStatus status={o.status} />
                 {o.kind === "custom" && <Badge size="2xsmall">Custom job</Badge>}
                 {!!o.buyer_refusals && <Badge size="2xsmall" color="red">{o.buyer_refusals} missed before</Badge>}
               </Row>
@@ -43,8 +45,9 @@ export function OrderTable({ orders, onOpen, empty }: { orders: OrderRow[]; onOp
                 {[o.workshop?.name, METHOD[o.method], dayTime(o.created_at)].filter(Boolean).join(", ")}
               </Text>
             </Stack>
+            </div>
             <Row>
-              <Text className="tabular-nums">{kes(o.total)}{owing(o)}</Text>
+              <Text className="tabular-nums"><strong>{kes(o.total)}</strong><span className="text-ui-fg-subtle">{owing(o)}</span></Text>
               <Button size="small" variant="secondary" onClick={() => onOpen(o.order_id)}>Open<span className="sr-only"> order {o.display_no}</span></Button>
             </Row>
           </Row>

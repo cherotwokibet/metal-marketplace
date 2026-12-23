@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 import type { WorkshopRow } from "../../lib/workshop"
 
-export const config: RouteConfig = { label: "Workshop checks", icon: BuildingStorefront, rank: 2, permissions: ["metal_workshops:view"] }
+export const config: RouteConfig = { label: "Workshop checks", icon: BuildingStorefront, group: "workshops", rank: 2, permissions: ["metal_workshops:view"] }
 export const handle: RouteHandle = { permissions: "metal_workshops:view" }
 
 function Workshops() {

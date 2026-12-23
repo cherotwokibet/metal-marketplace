@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Orders to work", icon: ShoppingCart, rank: 1, permissions: ["metal_orders:view"] }
+export const config: RouteConfig = { label: "Orders to work", icon: ShoppingCart, group: "work", rank: 1, permissions: ["metal_orders:view"] }
 export const handle: RouteHandle = { permissions: "metal_orders:view" }
 
 type Summary = { counts: Record<Status, number> }

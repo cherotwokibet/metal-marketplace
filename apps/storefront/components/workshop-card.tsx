@@ -4,18 +4,26 @@ import type { Item, Workshop } from "@/lib/types"
 import { Icon } from "./icons"
 import { RatingText } from "./item-card"
 
+export const Initials = ({ name }: { name: string }) => (
+  <span className="initials" aria-hidden="true">{name.replace(/^Demo /, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("")}</span>
+)
+
 export function WorkshopCard({ workshop: w, items }: { workshop: Workshop; items: Item[] }) {
   // Real photos of their work first. Pictures of what they sell fill the gap until they add some.
-  const pictures = [...w.work_photos, ...items.flatMap((i) => i.thumbnail ?? [])].slice(0, 3)
+  const [cover] = [...w.work_photos, ...items.flatMap((i) => i.thumbnail ?? [])]
   return (
     <Link href={`/workshops/${w.handle}`} className="shop-card">
-      {pictures.length > 0 && <div className="trio">{pictures.map((p) => <img key={p} src={p} alt="" loading="lazy" />)}</div>}
-      <div className="stack-sm">
+      <div className="shop-cover">{cover && <img src={cover} alt="" loading="lazy" />}</div>
+      <div className="shop-about">
+        <Initials name={w.name} />
         <h3>{w.name}</h3>
-        <span className="checked"><Icon name="check" size={18} />Checked by us</span>
-        {w.address && <span className="muted">{w.address}</span>}
-        <span className="small">{w.categories.slice(0, 4).map((c) => WORK_NAMES[c] ?? c).join(", ")}{w.categories.length > 4 && ` and ${w.categories.length - 4} more`}</span>
-        <RatingText rating={w.rating} />
+        <span className="checked"><Icon name="shield" size={18} />Checked and visited</span>
+        <ul className="facts">
+          {w.address && <li><Icon name="pin" size={18} />{w.address}</li>}
+          <li><Icon name="layers" size={18} />{items.length} {items.length === 1 ? "item" : "items"}</li>
+          {w.rating && <li><RatingText rating={w.rating} /></li>}
+        </ul>
+        <span className="chips">{w.categories.slice(0, 3).map((c) => <span key={c}>{WORK_NAMES[c] ?? c}</span>)}{w.categories.length > 3 && <span>+{w.categories.length - 3}</span>}</span>
       </div>
     </Link>
   )

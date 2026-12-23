@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { Link } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Problems", icon: ExclamationCircle, rank: 3, permissions: ["metal_problems:view"] }
+export const config: RouteConfig = { label: "Problems", icon: ExclamationCircle, group: "work", rank: 3, permissions: ["metal_problems:view"] }
 export const handle: RouteHandle = { permissions: "metal_problems:view" }
 
 function Problems() {

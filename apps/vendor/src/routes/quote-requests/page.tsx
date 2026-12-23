@@ -7,7 +7,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Quote requests", icon: DocumentText, rank: 2, permissions: ["metal_quotes:view"] }
+export const config: RouteConfig = { label: "Quote requests", icon: DocumentText, group: "work", rank: 2, permissions: ["metal_quotes:view"] }
 export const handle: RouteHandle = { permissions: "metal_quotes:view" }
 
 type Line = { kind: string; label: string; amount: number }

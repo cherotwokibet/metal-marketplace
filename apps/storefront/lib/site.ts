@@ -8,3 +8,5 @@ export const site = {
   /** Shows a banner and keeps the site out of search engines. */
   demo: process.env.NEXT_PUBLIC_DEMO === "true",
 }
+
+export const whatsappLink = (text: string) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`

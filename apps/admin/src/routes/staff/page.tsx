@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 import { ROLES, type StaffRole } from "../../lib/roles"
 
-export const config: RouteConfig = { label: "Staff and roles", icon: Users, rank: 7, permissions: ["users:view"] }
+export const config: RouteConfig = { label: "Staff and roles", icon: Users, group: "office", rank: 7, permissions: ["users:view"] }
 export const handle: RouteHandle = { permissions: "users:view" }
 
 type Person = { id: string; email: string; name: string; role: StaffRole; is_set: boolean }

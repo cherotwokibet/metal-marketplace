@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Delivery areas", icon: MapPin, rank: 4, permissions: ["metal_zones:view"] }
+export const config: RouteConfig = { label: "Delivery areas", icon: MapPin, group: "catalogue", rank: 4, permissions: ["metal_zones:view"] }
 export const handle: RouteHandle = { permissions: "metal_zones:view" }
 
 type Zone = {

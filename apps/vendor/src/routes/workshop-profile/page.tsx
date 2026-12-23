@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, rank: 4, permissions: ["metal_profile:view"] }
+export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, group: "catalogue", rank: 4, permissions: ["metal_profile:view"] }
 export const handle: RouteHandle = { permissions: "metal_profile:view" }
 
 type Profile = {

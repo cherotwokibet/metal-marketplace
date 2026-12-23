@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Icon, type IconName } from "@/components/icons"
 import { ItemCard, RatingText } from "@/components/item-card"
 import { ItemRow } from "@/components/item-row"
 import { SizePicker } from "@/components/size-picker"
+import { Initials } from "@/components/workshop-card"
 import { days, itemHref, kes, rateLabel } from "@/lib/format"
 import { getItems, getZones } from "@/lib/server"
 import type { Item } from "@/lib/types"
@@ -32,7 +34,7 @@ const size = (text?: string) => { const n = Number(text); return Number.isIntege
 export default async function ItemPage(props: Props) {
   const [{ item, others, like }, zones, { w, h }] = await Promise.all([find(props), getZones(), props.searchParams])
   if (!item) notFound()
-  const specs = [["Material", item.material], ["Section", item.gauge], ["Finish", item.finish]].filter(([, v]) => v)
+  const specs = ([["steel", "Material", item.material], ["layers", "Section", item.gauge], ["brush", "Finish", item.finish], ["clock", "Time", `${days(item.lead_time_days)} after we confirm`]] as [IconName, string, string | null][]).filter(([, , v]) => v)
   const [category] = item.categories
   return (
     <div className="stack-lg">
@@ -42,24 +44,27 @@ export default async function ItemPage(props: Props) {
       <SizePicker key={item.offer_id} item={item} start={{ width: size(w), height: size(h) }}>
         <div className="stack-sm">
           <h1>{item.title}</h1>
-          <p className="total">{rateLabel(item.pricing)}</p>
+          <p className="total brand-text">{rateLabel(item.pricing)}</p>
           {item.description && <p>{item.description}</p>}
         </div>
-        <dl className="specs">
-          {specs.map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></div>)}
-          <dt>Time</dt><dd>{days(item.lead_time_days)} after we confirm your order</dd>
-          <dt>Made by</dt><dd><Link href={`/workshops/${item.workshop.handle}`}>{item.workshop.name}</Link> <RatingText rating={item.rating} /></dd>
+        <dl className="spec-tiles">
+          {specs.map(([icon, k, v]) => <div key={k}><Icon name={icon} size={24} /><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
+        <Link href={`/workshops/${item.workshop.handle}`} className="made-by">
+          <Initials name={item.workshop.name} />
+          <span><strong>{item.workshop.name}</strong><span className="checked"><Icon name="shield" size={18} />Checked and visited</span></span>
+          <RatingText rating={item.rating} />
+        </Link>
         {others.length > 0 && <Others others={others} />}
       </SizePicker>
 
       <section className="stack">
         <h2>Getting it to you</h2>
-        <dl className="pay">
-          <div><dt>Collect it</dt><dd>Free, from {item.workshop.address ?? item.workshop.name}.</dd></div>
+        <dl className="fees">
+          <div><Icon name="shop" /><dt>Collect it yourself</dt><dd><strong>Free</strong></dd><dd className="muted">{item.workshop.address ?? item.workshop.name}</dd></div>
           {zones.map((z) => {
             const fee = z[RATE[item.size_class]]
-            return <div key={z.id}><dt>{z.name}</dt><dd><strong className="num">{fee === null ? "Agreed on the call" : kes(fee)}</strong>{z.areas && <span className="muted">. {z.areas}</span>}</dd></div>
+            return <div key={z.id}><Icon name={z.kind === "courier" ? "orders" : "truck"} /><dt>{z.name}</dt><dd><strong className="num">{fee === null ? "Agreed on the call" : kes(fee)}</strong></dd>{z.areas && <dd className="muted">{z.areas}</dd>}</div>
           })}
         </dl>
       </section>

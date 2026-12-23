@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Drawing } from "@/components/drawing"
+import { Icon, type IconName } from "@/components/icons"
 import { ItemCard } from "@/components/item-card"
 import { ItemRow } from "@/components/item-row"
 import { JobTiles } from "@/components/job-tiles"
@@ -7,20 +8,32 @@ import { PriceCheck } from "@/components/price-check"
 import { WorkshopCard } from "@/components/workshop-card"
 import { categoriesOf } from "@/lib/categories"
 import { filterItems } from "@/lib/filters"
+import { fromPrice, kes } from "@/lib/format"
 import { getItems, getWorkshops } from "@/lib/server"
 
-const STEPS = [
-  ["Pick an item and type your size", "You see the price straight away."],
-  ["We call you", "We check the size, the finish and where it's going. Nothing is cut before that."],
-  ["The workshop makes it", "You can follow each step on your order page."],
-  ["Get it, then pay", "Collect it or have it delivered. Your code proves it reached you."],
+const STEPS: [IconName, string, string][] = [
+  ["ruler", "Type your size", "Pick an item and see the price straight away."],
+  ["phone", "We call you", "We check the size, the finish and where it's going. Nothing is cut before that."],
+  ["steel", "The workshop makes it", "Follow each step on your order page."],
+  ["wallet", "Get it, then pay", "Collect it or have it delivered. Your code proves it reached you."],
 ]
+const PAYING: [IconName, string, string][] = [
+  ["shop", "You collect it", "Pay at the workshop."],
+  ["truck", "Delivered around Eldoret", "Pay the rider in cash or by M-Pesa till."],
+  ["orders", "Sent to another town", "Pay in full before it goes to the courier."],
+  ["quote", "Custom jobs", "Pay a deposit before cutting starts, then the rest at the end."],
+]
+/** Gates sell the shop best, so they take the big tile. */
+const LEAD = "gates"
 
 export default async function Home() {
   const [items, workshops] = await Promise.all([getItems(), getWorkshops()])
   const soon = filterItems(items, { sort: "soonest" }).slice(0, 8)
   const sized = items.filter((i) => i.pricing.mode !== "fixed").slice(0, 8)
-  const pictureOf = (handle: string) => items.find((i) => i.thumbnail && i.categories.some((c) => c.handle === handle))?.thumbnail
+  const kinds = categoriesOf(items).sort((a, b) => Number(b.handle === LEAD) - Number(a.handle === LEAD)).map((c) => {
+    const own = items.filter((i) => i.categories.some((x) => x.handle === c.handle))
+    return { ...c, picture: own.find((i) => i.thumbnail)?.thumbnail, from: Math.min(...own.map((i) => fromPrice(i.pricing))) }
+  })
   return (
     <div className="stack-xl">
       <section className="hero">
@@ -28,14 +41,17 @@ export default async function Home() {
           <source media="(max-width: 47.99rem)" srcSet="/samples/hero-small.jpg" width={900} height={760} />
           <img src="/samples/hero.jpg" alt="" width={1920} height={1080} fetchPriority="high" />
         </picture>
+        <div className="wrap hero-text">
+          <h1>Gates, windows and grills made to your size</h1>
+          <p>See your price in seconds. A checked workshop in Eldoret makes it, and you pay when you get it.</p>
+          <ul className="promises">
+            <li><Icon name="shield" size={20} />Checked workshops</li><li><Icon name="phone" size={20} />We call before cutting</li><li><Icon name="wallet" size={20} />Pay on delivery</li>
+          </ul>
+        </div>
         <div className="wrap">
-          <div className="hero-text">
-            <h1>Gates, windows and grills made to your size</h1>
-            <p>Made by checked workshops in Eldoret. Pay when you get it.</p>
-            {items.length > 0
-              ? <PriceCheck items={[...sized, ...items.filter((i) => i.pricing.mode === "fixed")]} />
-              : <div><Link href="/quote" className="btn">Get quotes for your job</Link></div>}
-          </div>
+          {items.length > 0
+            ? <PriceCheck items={[...sized, ...items.filter((i) => i.pricing.mode === "fixed")]} />
+            : <div className="price-check"><Link href="/quote" className="btn">Get quotes for your job</Link></div>}
         </div>
       </section>
 
@@ -43,44 +59,42 @@ export default async function Home() {
         <section className="stack">
           <h2>Shop by kind</h2>
           <ul className="kinds">
-            {categoriesOf(items).map((c) => {
-              const picture = pictureOf(c.handle)
-              return (
-                <li key={c.handle}><Link href={`/items?category=${c.handle}`}>
-                  <span className="kind-art">{picture ? <img src={picture} alt="" loading="lazy" width={800} height={600} /> : <Drawing category={c.handle} />}</span>{c.name}
-                </Link></li>
-              )
-            })}
+            {kinds.map((c) => (
+              <li key={c.handle}><Link href={`/items?category=${c.handle}`} className="tile">
+                {c.picture ? <img src={c.picture} alt="" loading="lazy" width={800} height={600} /> : <span className="tile-drawing"><Drawing category={c.handle} /></span>}
+                <span className="tile-text"><strong>{c.name}</strong><span className="num">From {kes(c.from)}</span></span>
+              </Link></li>
+            ))}
+            <li className="kind-custom"><Link href="/quote"><strong>Something else?</strong><span>Describe it once and get prices from up to five workshops.</span><span className="more">Ask for quotes<Icon name="right" size={18} /></span></Link></li>
           </ul>
         </section>
-        <ItemRow title="Ready soonest" more="/items?sort=soonest">{soon.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>
-        {sized.length > 0 && <ItemRow title="Made to your size" more="/items">{sized.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>}
+        <ItemRow title="Ready soonest" note="Standard sizes and quick jobs" more="/items?sort=soonest">{soon.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>
       </>}
 
-      <section className="stack">
-        <div className="section-head"><h2>Bigger jobs, priced for you</h2><Link href="/quote">Describe your own</Link></div>
-        <p>Send one description. Up to five workshops reply with a price, and you choose one.</p>
-        <JobTiles />
+      <section className="band dark">
+        <div className="wrap stack">
+          <div className="section-head"><div><h2>Bigger jobs, priced for you</h2><p>Send one description. Up to five workshops reply with a price, and you choose one.</p></div><Link href="/quote" className="btn light">Describe your job</Link></div>
+          <JobTiles />
+        </div>
       </section>
 
-      <section className="how">
+      {sized.length > 0 && <ItemRow title="Made to your size" note="Type a width and height, and see the price" more="/items">{sized.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>}
+
+      <section className="stack">
         <h2>How it works</h2>
-        <ol>{STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        <ol className="how">{STEPS.map(([icon, title, text]) => <li key={title}><span className="round"><Icon name={icon} size={26} /></span><h3>{title}</h3><p className="muted">{text}</p></li>)}</ol>
       </section>
 
       {workshops.length > 0 && <section className="stack">
-        <div className="section-head"><h2>Who makes it</h2><Link href="/workshops">All workshops</Link></div>
+        <div className="section-head"><div><h2>Who makes it</h2><p className="muted">We check each owner's ID and visit the workshop before it can sell here.</p></div><Link href="/workshops" className="more">All workshops<Icon name="right" size={18} /></Link></div>
         <ul className="shops">{workshops.slice(0, 3).map((w) => <li key={w.id}><WorkshopCard workshop={w} items={items.filter((i) => i.workshop.id === w.id)} /></li>)}</ul>
       </section>}
 
-      <section className="stack">
-        <h2>How paying works</h2>
-        <dl className="pay">
-          <div><dt>You collect it</dt><dd>Pay at the workshop.</dd></div>
-          <div><dt>Delivered around Eldoret</dt><dd>Pay the rider in cash or by M-Pesa till.</dd></div>
-          <div><dt>Sent to another town</dt><dd>Pay in full before it goes to the courier.</dd></div>
-          <div><dt>Custom jobs</dt><dd>Pay a deposit before cutting starts, then the rest at the end.</dd></div>
-        </dl>
+      <section className="band soft">
+        <div className="wrap stack">
+          <h2>How paying works</h2>
+          <ul className="pay">{PAYING.map(([icon, title, text]) => <li key={title}><Icon name={icon} size={28} /><h3>{title}</h3><p className="muted">{text}</p></li>)}</ul>
+        </div>
       </section>
     </div>
   )

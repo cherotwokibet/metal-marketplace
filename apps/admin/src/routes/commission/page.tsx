@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Money and commission", icon: CurrencyDollar, rank: 5, permissions: ["metal_commission:view"] }
+export const config: RouteConfig = { label: "Money and commission", icon: CurrencyDollar, group: "office", rank: 5, permissions: ["metal_commission:view"] }
 export const handle: RouteHandle = { permissions: "metal_commission:view" }
 
 type Report = {

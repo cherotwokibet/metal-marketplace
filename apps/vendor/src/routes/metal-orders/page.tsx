@@ -6,7 +6,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "My orders", icon: ShoppingCart, rank: 1, permissions: ["metal_orders:view"] }
+export const config: RouteConfig = { label: "My orders", icon: ShoppingCart, group: "work", rank: 1, permissions: ["metal_orders:view"] }
 export const handle: RouteHandle = { permissions: "metal_orders:view" }
 
 function Orders() {

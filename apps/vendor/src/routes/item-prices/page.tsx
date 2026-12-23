@@ -5,7 +5,7 @@ import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Item prices and sizes", icon: Tag, rank: 3, permissions: ["metal_prices:view"] }
+export const config: RouteConfig = { label: "Item prices and sizes", icon: Tag, group: "catalogue", rank: 3, permissions: ["metal_prices:view"] }
 export const handle: RouteHandle = { permissions: "metal_prices:view" }
 
 type Mode = "fixed" | "per_sqft" | "per_metre"
