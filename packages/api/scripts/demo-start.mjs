@@ -52,6 +52,8 @@ const isDone = async () => (await db.query("select 1 from demo_setup where versi
 
 const setUp = async () => {
   // Two copies can start at once. The second waits here, then finds the work done.
+  // Supabase ends a query after two minutes, and the wait can be longer.
+  await db.query("set statement_timeout = 0")
   await db.query("select pg_advisory_lock(720431)")
   if (await isDone()) return
   await run("db:migrate")
