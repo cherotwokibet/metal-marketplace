@@ -11,7 +11,12 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 //   Medusa Cloud) get the panels bundled into ./dashboards/<name> by
 //   scripts/bundle-dashboards.mjs during `build`. The compiled config runs from the
 //   artifact root, so __dirname points there.
+// - in the production build artifact inside the repository (our Docker images): the panel's own
+//   build. Express answers 404 for page addresses such as /dashboard/login when the file's path
+//   holds a folder that starts with a dot, as `.medusa` does.
 const dashboardAppDir = (name: string) => {
+  const own = path.join(__dirname, `../../../../apps/${name}`)
+  if (path.basename(path.dirname(__dirname)) === '.medusa' && fs.existsSync(path.join(own, 'dist/index.html'))) return own
   const bundled = path.join(__dirname, 'dashboards', name)
   return fs.existsSync(bundled) ? bundled : path.join(__dirname, `../../apps/${name}`)
 }

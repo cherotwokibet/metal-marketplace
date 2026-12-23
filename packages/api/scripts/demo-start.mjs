@@ -25,11 +25,14 @@ Object.assign(env, {
 })
 
 // The panels were built for localhost, because the demo's address is only known now.
-for (const file of fs.readdirSync(path.join(server, "dashboards"), { recursive: true })) {
-  if (!/\.(js|html)$/.test(file)) continue
-  const full = path.join(server, "dashboards", file)
-  const text = fs.readFileSync(full, "utf8")
-  if (text.includes("http://localhost:9000")) fs.writeFileSync(full, text.replaceAll("http://localhost:9000", api))
+for (const panel of ["admin", "vendor"]) {
+  const dist = path.resolve(import.meta.dirname, "../../../apps", panel, "dist")
+  for (const file of fs.readdirSync(dist, { recursive: true })) {
+    if (!/\.(js|html)$/.test(file)) continue
+    const full = path.join(dist, file)
+    const text = fs.readFileSync(full, "utf8")
+    if (text.includes("http://localhost:9000")) fs.writeFileSync(full, text.replaceAll("http://localhost:9000", api))
+  }
 }
 
 const run = (...args) =>

@@ -127,7 +127,7 @@ first_setup() {
 check() {
   need_env
   local site api bad=0; site=$(setting SITE_URL) api=$(setting API_URL)
-  for url in "$site/" "$site/items" "$site/workshops" "$api/health" "$api/dashboard/" "$api/seller/"; do
+  for url in "$site/" "$site/items" "$site/workshops" "$api/health" "$api/dashboard/login" "$api/seller/login"; do
     # Caddy may need a moment to fetch the first certificate.
     if curl -fsSL -o /dev/null --retry 8 --retry-delay 5 --retry-all-errors --max-time 20 ${CHECK_CURL_OPTS:-} "$url" 2>/dev/null; then echo "ok    $url"; else echo "FAIL  $url"; bad=1; fi
   done

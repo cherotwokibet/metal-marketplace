@@ -6,6 +6,8 @@ COPY . .
 RUN bun install --frozen-lockfile
 # scripts/demo-start.mjs puts the demo's real address in the panels when it starts.
 ENV NODE_ENV=production MERCUR_BACKEND_URL=http://localhost:9000 MEDUSA_DISABLE_TELEMETRY=true
+# Sign-ins must outlive a container, which stops after five quiet minutes, so the panels keep a token.
+ENV ADMIN_AUTH_TYPE=jwt
 RUN cd apps/admin && bun run build && cd ../vendor && bun run build && cd ../../packages/api && bun run build
 
 FROM node:22-slim
