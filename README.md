@@ -34,7 +34,7 @@ Without an SMS account, sign-in codes show on the sign-in page and in the server
 
 ## Pictures
 
-The item pictures in `apps/storefront/public/samples` were drawn by computer for this project. The shop labels them as sample pictures. Replace them with photos of the workshops' own work before launch.
+The pictures in `apps/storefront/public/samples` were made for this project, some with AI and some drawn by computer, from our own descriptions. The shop labels them as sample pictures. Replace them with photos of the workshops' own work before launch.
 
 ## Check it
 
