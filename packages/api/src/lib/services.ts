@@ -1,4 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ACCESS_MODULE } from "../modules/access"
+import type AccessService from "../modules/access/service"
 import { ALERTS_MODULE } from "../modules/alerts"
 import type AlertsService from "../modules/alerts/service"
 import { ORDER_DESK_MODULE } from "../modules/order-desk"
@@ -15,6 +17,7 @@ import { WORKSHOP_MODULE } from "../modules/workshop-verification"
 import type WorkshopVerificationService from "../modules/workshop-verification/service"
 
 export const services = (c: MedusaContainer) => ({
+  get access() { return c.resolve<AccessService>(ACCESS_MODULE) },
   get desk() { return c.resolve<OrderDeskService>(ORDER_DESK_MODULE) },
   get quotes() { return c.resolve<QuotesService>(QUOTES_MODULE) },
   get payments() { return c.resolve<PaymentRecordsService>(PAYMENT_RECORDS_MODULE) },

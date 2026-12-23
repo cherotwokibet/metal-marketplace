@@ -106,6 +106,7 @@ module.exports = withMercur({
     { resolve: './src/modules/phone-auth' },
     { resolve: './src/modules/workshop-verification' },
     { resolve: './src/modules/alerts' },
+    { resolve: './src/modules/access' },
     {
       resolve: '@mercurjs/core/modules/admin-ui',
       options: {

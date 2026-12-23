@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { STAFF_ROLES } from "./access"
 import { SIZE_CLASSES } from "./delivery"
 import { normalizeKenyanPhone } from "./phone"
 
@@ -114,3 +115,5 @@ export const upload = z.object({
   files: z.array(z.object({ name: text(120), data: z.string().max(8_000_000, "That file is over 5 MB") })).min(1).max(8),
 })
 export const documentUpload = upload.extend({ kind: z.enum(["national_id", "permit", "kra_certificate", "other"]) })
+
+export const staffRole = z.object({ role: z.enum(STAFF_ROLES) })
