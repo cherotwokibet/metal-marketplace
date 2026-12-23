@@ -53,7 +53,7 @@ function DetailsForm({ profile: p, commission }: Data) {
             <Field label="Address"><Input {...f.bind("address")} /></Field>
             <Field label="Opening hours"><Input {...f.bind("hours")} placeholder="Mon to Sat, 8 am to 6 pm" /></Field>
           </Columns>
-          <Field label="Kinds of work you do" hint="With commas: windows, doors, gates, grills, curtain-rods, railings, accessories"><Input {...f.bind("categories")} /></Field>
+          <Field label="Kinds of work you do" hint="With commas: windows, doors, gates, grills, curtain-rods, railings, accessories, structures"><Input {...f.bind("categories")} /></Field>
           <Photos urls={p?.work_photos} />
           <FilePicker label="Add photos of your work" onChange={setFiles} />
         </Form>

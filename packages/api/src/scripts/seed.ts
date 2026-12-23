@@ -13,6 +13,7 @@ import { MercurModules, ProductStatus } from "@mercurjs/types"
 import { services } from "../lib/services"
 import { saveZoneWorkflow } from "../workflows/desk-admin"
 import { saveOfferPricingWorkflow, saveWorkshopProfileWorkflow, TRIAL_DAYS, TRIAL_ORDER_LIMIT } from "../workflows/workshops"
+import { addSamplePictures } from "./sample-pictures"
 import { CATEGORIES, PRODUCTS, WORKSHOPS, ZONES } from "./seed-data"
 
 /**
@@ -165,4 +166,5 @@ async function seedDemo(container: ExecArgs["container"], channelId: string) {
       },
     })
   }
+  await addSamplePictures(container)
 }

@@ -1,46 +1,75 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { RatingText } from "@/components/item-card"
+import { ItemCard, RatingText } from "@/components/item-card"
+import { ItemRow } from "@/components/item-row"
 import { SizePicker } from "@/components/size-picker"
-import { days, itemHref, rateLabel } from "@/lib/format"
-import { getItems } from "@/lib/server"
+import { days, itemHref, kes, rateLabel } from "@/lib/format"
+import { getItems, getZones } from "@/lib/server"
+import type { Item } from "@/lib/types"
 
-type Props = { params: Promise<{ handle: string }>; searchParams: Promise<{ from?: string }> }
+type Props = { params: Promise<{ handle: string }>; searchParams: Promise<{ from?: string; w?: string; h?: string }> }
 
 async function find({ params, searchParams }: Props) {
-  const [{ handle }, { from }] = await Promise.all([params, searchParams])
-  const sellers = (await getItems()).filter((i) => i.handle === decodeURIComponent(handle))
+  const [{ handle }, { from }, all] = await Promise.all([params, searchParams, getItems()])
+  const sellers = all.filter((i) => i.handle === decodeURIComponent(handle))
   const item = sellers.find((i) => i.workshop.handle === from) ?? sellers[0]
-  return { item, others: sellers.filter((i) => i !== item) }
+  const kinds = item?.categories.map((c) => c.handle) ?? []
+  const rest = all.filter((i) => i.handle !== item?.handle)
+  // The same kind first, then other work from the same shop floor.
+  const like = [...rest.filter((i) => i.categories.some((c) => kinds.includes(c.handle))), ...rest.filter((i) => i.workshop.id === item?.workshop.id && !i.categories.some((c) => kinds.includes(c.handle)))].slice(0, 8)
+  return { item, others: sellers.filter((i) => i !== item), like }
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { item } = await find(props)
-  return item ? { title: item.title, description: item.description ?? undefined } : {}
+  return item ? { title: item.title, description: item.description ?? undefined, openGraph: item.thumbnail ? { images: [item.thumbnail] } : undefined } : {}
 }
 
+const RATE = { S: "rate_s", M: "rate_m", L: "rate_l", XL: "rate_xl" } as const
+const size = (text?: string) => { const n = Number(text); return Number.isInteger(n) && n > 0 && n <= 50_000 ? n : null }
+
 export default async function ItemPage(props: Props) {
-  const { item, others } = await find(props)
+  const [{ item, others, like }, zones, { w, h }] = await Promise.all([find(props), getZones(), props.searchParams])
   if (!item) notFound()
   const specs = [["Material", item.material], ["Section", item.gauge], ["Finish", item.finish]].filter(([, v]) => v)
+  const [category] = item.categories
   return (
-    <SizePicker key={item.offer_id} item={item}>
-      <div className="stack-sm">
-        <h1>{item.title}</h1>
-        <p className="total">{rateLabel(item.pricing)}</p>
-        {item.description && <p>{item.description}</p>}
-      </div>
-      <dl className="specs">
-        {specs.map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></div>)}
-        <dt>Time</dt><dd>{days(item.lead_time_days)} after we confirm your order</dd>
-        <dt>Made by</dt><dd><Link href={`/workshops/${item.workshop.handle}`}>{item.workshop.name}</Link> <RatingText rating={item.rating} /></dd>
-      </dl>
-      {others.length > 0 && (
-        <p>Also made by {others.map((o, i) => (
-          <span key={o.offer_id}>{i > 0 && ", "}<Link href={itemHref(o.handle, o.workshop.handle)}>{o.workshop.name}</Link> ({rateLabel(o.pricing)})</span>
-        ))}</p>
-      )}
-    </SizePicker>
+    <div className="stack-lg">
+      <nav aria-label="You are here" className="crumbs">
+        <Link href="/items">Shop</Link>{category && <><span aria-hidden="true">/</span><Link href={`/items?category=${category.handle}`}>{category.name}</Link></>}
+      </nav>
+      <SizePicker key={item.offer_id} item={item} start={{ width: size(w), height: size(h) }}>
+        <div className="stack-sm">
+          <h1>{item.title}</h1>
+          <p className="total">{rateLabel(item.pricing)}</p>
+          {item.description && <p>{item.description}</p>}
+        </div>
+        <dl className="specs">
+          {specs.map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></div>)}
+          <dt>Time</dt><dd>{days(item.lead_time_days)} after we confirm your order</dd>
+          <dt>Made by</dt><dd><Link href={`/workshops/${item.workshop.handle}`}>{item.workshop.name}</Link> <RatingText rating={item.rating} /></dd>
+        </dl>
+        {others.length > 0 && <Others others={others} />}
+      </SizePicker>
+
+      <section className="stack">
+        <h2>Getting it to you</h2>
+        <dl className="pay">
+          <div><dt>Collect it</dt><dd>Free, from {item.workshop.address ?? item.workshop.name}.</dd></div>
+          {zones.map((z) => {
+            const fee = z[RATE[item.size_class]]
+            return <div key={z.id}><dt>{z.name}</dt><dd><strong className="num">{fee === null ? "Agreed on the call" : kes(fee)}</strong>{z.areas && <span className="muted">. {z.areas}</span>}</dd></div>
+          })}
+        </dl>
+      </section>
+      {like.length > 0 && <ItemRow title="You may also need" more="/items">{like.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>}
+    </div>
   )
 }
+
+const Others = ({ others }: { others: Item[] }) => (
+  <p>Also made by {others.map((o, i) => (
+    <span key={o.offer_id}>{i > 0 && ", "}<Link href={itemHref(o.handle, o.workshop.handle)}>{o.workshop.name}</Link> ({rateLabel(o.pricing)})</span>
+  ))}</p>
+)

@@ -8,6 +8,7 @@ export const CATEGORIES = [
   { name: "Curtain rods", handle: "curtain-rods" },
   { name: "Railings", handle: "railings" },
   { name: "Brackets and accessories", handle: "accessories" },
+  { name: "Carports, stairs and stands", handle: "structures" },
 ]
 
 /** Placeholder rates. The client still has to set the real areas and prices. */
