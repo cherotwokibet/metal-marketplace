@@ -229,7 +229,7 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
   .filters { position: sticky; top: 6rem; border: 1px solid var(--line); border-radius: var(--r); padding: 1.35rem; align-self: start; } .filter-toggle { display: none; } .filter-body { display: grid; gap: 1.25rem; }
   .pick label { min-height: 2.2rem; }
 }
-.spec-tiles { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; } .spec-tiles > div { background: var(--sheet); border-radius: var(--r-sm); padding: .8rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 0 .85rem; align-items: center; line-height: 1.35; }
+.spec-tiles { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; } .spec-tiles > div { background: var(--sheet); border-radius: var(--r-sm); padding: .8rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 0 .85rem; align-items: center; align-content: center; line-height: 1.35; }
 .spec-tiles svg { grid-row: span 2; color: var(--primer); } .spec-tiles dt { font-size: .875rem; color: var(--muted); } .spec-tiles dd { margin: 0; font-weight: 600; }
 .made-by { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; color: inherit; text-decoration: none; border: 1px solid var(--line); border-radius: var(--r); padding: .85rem 1rem; } .made-by > span:nth-child(2) { flex: 1; display: grid; } .made-by:hover { border-color: var(--edge); }
 .fees { margin: 0; border: 1px solid var(--line); border-radius: var(--r); } .fees > div { display: grid; grid-template-columns: auto 1fr auto; gap: 0 1rem; align-items: center; padding: .95rem 1.25rem; } .fees > div + div { border-top: 1px solid var(--line); }
@@ -246,7 +246,10 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .buy-price { display: none; }
 @media (max-width: 47.99rem) {
   .buy-bar { position: sticky; bottom: calc(4rem + env(safe-area-inset-bottom)); margin: 0 -1.35rem; padding: .7rem 1.35rem; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem; z-index: 3; }
-  .buy-bar .btn { width: auto; } .buy-price { display: block; font: 700 1.2rem var(--head); }
+  .buy-bar .btn { width: auto; } .buy-price { display: block; font: 700 1.35rem var(--head); }
+  /* The bar below already shows the price. This one stays for screen readers. */
+  #buy .total { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #buy { grid-template-columns: minmax(0, 1fr); position: relative; }
 }
 
 .cats { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .35rem; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
