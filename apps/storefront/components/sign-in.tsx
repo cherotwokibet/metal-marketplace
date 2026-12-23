@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { api, ApiError } from "@/lib/client"
+import { site } from "@/lib/site"
 
 /** Phone number, then the code from the SMS. */
 export function SignIn({ onDone, why }: { onDone?: () => void; why: string }) {
@@ -44,6 +45,7 @@ export function SignIn({ onDone, why }: { onDone?: () => void; why: string }) {
         <div className="field">
           <label htmlFor="phone">Phone number</label>
           <input id="phone" type="tel" autoComplete="tel" placeholder="0712 345 678" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+          {site.demo && <span className="hint">Demo buyers with orders: 0700 000 101, 0700 000 102 and 0700 000 103.</span>}
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}

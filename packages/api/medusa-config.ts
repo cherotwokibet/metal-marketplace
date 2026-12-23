@@ -71,6 +71,12 @@ const redisModules = redisUrl
 module.exports = withMercur({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    // A free outside database allows few connections, so the online demo sets a small number here.
+    ...(process.env.DATABASE_POOL_MAX && {
+      databaseDriverOptions: {
+        pool: { min: 0, max: Number(process.env.DATABASE_POOL_MAX), idleTimeoutMillis: 10_000 },
+      },
+    }),
     // One 'server' and one 'worker' in production if load needs it; 'shared' does both jobs.
     workerMode: (process.env.WORKER_MODE as 'shared' | 'worker' | 'server') || 'shared',
     redisUrl,
