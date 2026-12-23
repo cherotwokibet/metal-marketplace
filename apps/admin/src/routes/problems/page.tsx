@@ -1,11 +1,12 @@
-import { Card, dayTime, type Dispute, Facts, Field, Form, Load, Phone, Photos, Stack, useAction, useCall, useData, useForm } from "@acme/panel-kit"
+import { Card, dayTime, type Dispute, Facts, Field, Form, Load, Phone, Photos, Stack, useAction, useCall, useData, useForm, useMay } from "@acme/panel-kit"
 import { ExclamationCircle } from "@medusajs/icons"
 import { StatusBadge, Textarea } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { Link } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Problems", icon: ExclamationCircle, rank: 2 }
+export const config: RouteConfig = { label: "Problems", icon: ExclamationCircle, rank: 3, permissions: ["metal_problems:view"] }
+export const handle: RouteHandle = { permissions: "metal_problems:view" }
 
 function Problems() {
   const query = useData<{ disputes: Dispute[] }>("disputes")
@@ -22,6 +23,7 @@ function Problems() {
 }
 
 function Problem({ dispute: d }: { dispute: Dispute }) {
+  const may = useMay()
   const call = useCall()
   const act = useAction()
   const f = useForm({ resolution: "" })
@@ -34,7 +36,7 @@ function Problem({ dispute: d }: { dispute: Dispute }) {
           ["Order", <Link className="text-ui-fg-interactive" to={`/metal-orders/${d.order_id}`}>Open order</Link>],
         ]} />
         <Photos urls={d.photos} />
-        {d.status === "open" && (
+        {d.status === "open" && may("metal_problems", "edit") && (
           <Form submit="Resolve" busy={act.isPending} onSubmit={() => act.mutate({ done: "Problem resolved", run: () => call(`disputes/${d.id}/resolve`, { resolution: f.values.resolution }) })}>
             <Field label="Decision" hint="The buyer and the workshop both see this"><Textarea {...f.bind("resolution")} required /></Field>
           </Form>

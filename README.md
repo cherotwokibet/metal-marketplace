@@ -32,6 +32,10 @@ Put the key the seed prints into `MEDUSA_PUBLISHABLE_KEY` in `apps/storefront/.e
 
 Without an SMS account, sign-in codes show on the sign-in page and in the server log. Sample workshops sign in as `anchor@demo.invalid`, `gates@demo.invalid` or `windows@demo.invalid` with the password `supersecret`.
 
+## Pictures
+
+The item pictures in `apps/storefront/public/samples` were drawn by computer for this project. The shop labels them as sample pictures. Replace them with photos of the workshops' own work before launch.
+
 ## Check it
 
 ```bash

@@ -1,12 +1,13 @@
-import { Card, type Dispute, Field, Form, Load, type OrderRow, OrderTable, Photos, Stack, useAction, useCall, useData, useForm } from "@acme/panel-kit"
+import { Card, type Dispute, Field, Form, Load, type OrderRow, OrderTable, Photos, Stack, useAction, useCall, useData, useForm, useMay } from "@acme/panel-kit"
 import { ShoppingCart } from "@medusajs/icons"
 import { Button, Text, Textarea } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "My orders", icon: ShoppingCart, rank: 0 }
+export const config: RouteConfig = { label: "My orders", icon: ShoppingCart, rank: 1, permissions: ["metal_orders:view"] }
+export const handle: RouteHandle = { permissions: "metal_orders:view" }
 
 function Orders() {
   const navigate = useNavigate()
@@ -28,6 +29,7 @@ function Orders() {
 }
 
 function Problem({ dispute: d, onOpen }: { dispute: Dispute; onOpen: () => void }) {
+  const may = useMay()
   const call = useCall()
   const act = useAction()
   const f = useForm({ reply: "" })
@@ -35,7 +37,7 @@ function Problem({ dispute: d, onOpen }: { dispute: Dispute; onOpen: () => void 
     <Card title="A buyer reported a problem" note={d.workshop_reply ? "You've replied. Marketplace staff will decide." : "Reply within 48 hours."} action={<Button size="small" variant="secondary" onClick={onOpen}>Open the order</Button>}>
       <Stack>
         <Text>{d.reason}</Text><Photos urls={d.photos} />
-        {d.workshop_reply ? <Text>You said: {d.workshop_reply}</Text> : (
+        {d.workshop_reply ? <Text>You said: {d.workshop_reply}</Text> : may("metal_problems", "edit") && (
           <Form submit="Send reply" busy={act.isPending} onSubmit={() => act.mutate({ done: "Reply sent", run: () => call(`disputes/${d.id}/reply`, { workshop_reply: f.values.reply }) })}>
             <Field label="Your reply"><Textarea {...f.bind("reply")} required /></Field>
           </Form>

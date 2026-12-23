@@ -1,5 +1,23 @@
 # Manager's manual
 
+## Start with Today
+**Today** opens when you sign in. It shows the buyers to call, the problems to settle and the quote requests nobody has answered.
+
+## Staff and roles
+1. An owner opens **Staff and roles**, presses **Invite someone** and sends that person the link.
+2. When they have signed up, choose their role and press **Save**.
+
+| Role | What they can do |
+| --- | --- |
+| Owner | Everything, including roles |
+| Manager | Orders, workshops, prices and money. Can't change roles or store settings |
+| Order desk | Calls buyers, moves orders on, records payments and settles problems. Can't see commission or identity documents |
+| Accounts | Payments and commission. Can look at orders but not move them on |
+
+Until the first role is saved, everyone who signs in counts as an owner. The person who saves the first role stays an owner. From then on, a new person starts on the order desk. You can't take away your own owner role, so ask another owner to do it.
+
+Workshops choose what their own people can do under **Settings**, then **Users**, in the workshop panel.
+
 ## Add a workshop
 1. The owner opens the workshop panel and registers, or you invite them from **Stores**. Approve the store there.
 2. Open **Workshop checks** and choose the workshop. Fill in the owner's details, phone and till, and save.

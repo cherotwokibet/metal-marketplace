@@ -1,11 +1,12 @@
 import { Card, Facts, Field, kes, Load, Row, Stack, useAction, useCall, useData, Columns } from "@acme/panel-kit"
 import { CurrencyDollar } from "@medusajs/icons"
 import { Button, Input, Text } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Money and commission", icon: CurrencyDollar, rank: 4 }
+export const config: RouteConfig = { label: "Money and commission", icon: CurrencyDollar, rank: 5, permissions: ["metal_commission:view"] }
+export const handle: RouteHandle = { permissions: "metal_commission:view" }
 
 type Report = {
   month: string

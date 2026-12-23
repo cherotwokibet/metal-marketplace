@@ -1,11 +1,12 @@
 import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, Stack, uploadPhotos, useAction, useCall, useData, useForm } from "@acme/panel-kit"
 import { BuildingStorefront } from "@medusajs/icons"
 import { Input } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, rank: 3 }
+export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, rank: 4, permissions: ["metal_profile:view"] }
+export const handle: RouteHandle = { permissions: "metal_profile:view" }
 
 type Profile = {
   phone: string | null; till_number: string | null; address: string | null; opening_hours: string | null; categories: string[] | null; work_photos: string[] | null

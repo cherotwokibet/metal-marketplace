@@ -1,11 +1,15 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
 import { createRequire } from 'node:module'
 
 // createRequire (not a static import): the plugin's ESM build can't dynamic-require
 // medusa-config.ts, so it silently falls back to base "/" and 404s panel assets.
 const require = createRequire(import.meta.url)
 const { mercurDashboardPlugin } = require('@mercurjs/dashboard-sdk/vite')
+
+// The shop's own mark, written into the build so its address doesn't depend on where the panel is served.
+const logo = `data:image/svg+xml,${encodeURIComponent(fs.readFileSync(new URL('./public/logo.svg', import.meta.url), 'utf8'))}`
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -20,6 +24,8 @@ export default defineConfig(({ mode }) => {
       react(),
       mercurDashboardPlugin({
         medusaConfigPath: '../../packages/api/medusa-config.ts',
+        name: `${env.VITE_MARKETPLACE_NAME || 'Metalwork Marketplace'} staff`,
+        logo,
         ...(backendUrl ? { backendUrl } : {}),
       }),
     ],

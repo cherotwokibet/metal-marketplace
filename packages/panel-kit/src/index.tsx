@@ -26,6 +26,12 @@ export function useCall(): Call {
   return call
 }
 
+export type May = (what: string, right?: "view" | "edit" | "manage") => boolean
+const MayContext = createContext<May>(() => true)
+export const MayProvider = MayContext.Provider
+/** What this person's role covers. The server decides; this only keeps buttons that would be refused off the page. */
+export const useMay = () => useContext(MayContext)
+
 export function useData<T>(path: string) {
   const call = useCall()
   return useQuery({ queryKey: ["metal", path], queryFn: () => call<T>(path), refetchInterval: 60_000 })
@@ -109,6 +115,44 @@ export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
     ))}
   </dl>
 )
+
+/** One number on a home page. It opens the list behind it, and stands out when somebody has to act. */
+export const Stat = ({ label, value, note, to, act, onOpen }: { label: string; value: string | number; note?: string; to?: string; act?: boolean; onOpen: (to: string) => void }) => {
+  const inside = (
+    <Stack gap={2}>
+      <Text size="small" className="text-ui-fg-subtle">{label}</Text>
+      <span className="text-ui-fg-base tabular-nums" style={{ fontSize: 28, lineHeight: "34px", fontWeight: 600 }}>{value}</span>
+      <Text size="xsmall" className={act ? "text-ui-tag-orange-text" : "text-ui-fg-muted"} style={{ minHeight: 20 }}>{note}</Text>
+    </Stack>
+  )
+  const box = { display: "block", width: "100%", textAlign: "left", borderRadius: 8, padding: "14px 16px" } as const
+  return to
+    ? <button type="button" onClick={() => onOpen(to)} style={{ ...box, cursor: "pointer" }} className="bg-ui-bg-base shadow-elevation-card-rest hover:bg-ui-bg-base-hover">{inside}</button>
+    : <div style={box} className="bg-ui-bg-base shadow-elevation-card-rest">{inside}</div>
+}
+
+export const Stats = ({ children }: { children: ReactNode }) => <Columns min={170}>{children}</Columns>
+
+/** A short list on a home page, with a way to the full one. */
+export function Todo<T>({ title, all, rows, empty, onAll, children }: { title: string; all: string; rows: T[]; empty: string; onAll: () => void; children: (row: T) => ReactNode }) {
+  return (
+    <Card title={title} action={<Button size="small" variant="transparent" onClick={onAll}>{all}</Button>}>
+      {rows.length ? <ul className="divide-y">{rows.map((r, i) => <li key={i} className="py-3">{children(r)}</li>)}</ul> : <Text size="small" className="text-ui-fg-subtle">{empty}</Text>}
+    </Card>
+  )
+}
+
+export function greeting(name: string | null) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", hour: "numeric", hourCycle: "h23" }).format(new Date()))
+  return `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${name ? `, ${name}` : ""}`
+}
+
+/** "3 hours", for how long somebody has been waiting. */
+export function waited(iso: string) {
+  const hours = (Date.now() - +new Date(iso)) / 3_600_000
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`
+  return hours < 1 ? "less than an hour" : hours < 48 ? say(Math.floor(hours), "hour") : say(Math.floor(hours / 24), "day")
+}
 
 export const Phone = ({ number }: { number: string }) => <a href={`tel:${number}`} className="text-ui-fg-interactive">{number}</a>
 

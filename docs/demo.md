@@ -26,7 +26,7 @@ Staff and workshops share one password. It is `SEED_DEMO_PASSWORD` in Vercel, un
 - **No business use.** Vercel's free plan is for personal, non-commercial projects. Move to a paid plan or your own server before you sell anything.
 - **No messages go out.** SMS and WhatsApp alerts show in the staff panel, under Messages sent.
 
-Product and workshop photos come from Wikimedia Commons. The set-up uses a photo only if its licence is open, and shows the author and licence beside it.
+Item pictures were drawn by computer for this project, and the shop labels them as samples. The photos on workshop pages come from Wikimedia Commons. The set-up uses a photo only if its licence is open, and shows the author and licence beside it.
 
 ## Change the demo
 
@@ -48,4 +48,4 @@ Then redeploy `metal-marketplace-engine`.
 Set these in Vercel for the Production environment. Never put their values in the repository.
 
 - **Backend:** `DATABASE_URL` (Supabase's session pooler), `DATABASE_POOL_MAX` (4), `SEED_DEMO_PASSWORD`, `JWT_SECRET`, `COOKIE_SECRET`, `DOCUMENTS_KEY`, `STOREFRONT_SECRET`, `PORT` (9000), `API_URL`, `STOREFRONT_URL`
-- **Shop:** `MEDUSA_URL` (the backend address), `MEDUSA_PUBLISHABLE_KEY` (the key in `packages/api/src/lib/demo.ts`), `STOREFRONT_SECRET` (the same as the backend), `NEXT_PUBLIC_DEMO` (`true`)
+- **Shop:** `MEDUSA_URL` (the backend address), `MEDUSA_PUBLISHABLE_KEY` (the key in `packages/api/src/lib/demo.ts`), `STOREFRONT_SECRET` (the same as the backend), `NEXT_PUBLIC_DEMO` (`true`). `NEXT_PUBLIC_SHOP_WHATSAPP` is optional, and shows a WhatsApp button

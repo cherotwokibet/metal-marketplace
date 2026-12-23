@@ -2,7 +2,7 @@ import { Badge, Button, Input, Text } from "@medusajs/ui"
 import { type ReactNode, useState } from "react"
 import {
   Card, Columns, dayTime, type Dispute, Facts, Field, FilePicker, Form, kes, OrderStatus, Phone, Photos, Row, Select, Stack, STATUS,
-  type Status, uploadPhotos, useAction, useCall, useForm, whole,
+  type Status, uploadPhotos, useAction, useCall, useForm, useMay, whole,
 } from "./index"
 
 export type OrderRow = {
@@ -61,6 +61,7 @@ const ACTION: Record<Status, string> = {
 
 /** Everything done to one order. Staff see more: the code, confirming, cancelling and voiding. */
 export function OrderWork({ order: o, role, children }: { order: OrderDetail; role: "admin" | "vendor"; children?: ReactNode }) {
+  const may = useMay()
   const moves = o.next.filter((s) => role === "admin" || (s !== "confirmed" && s !== "cancelled"))
   const finished = o.status === "completed" || o.status === "cancelled"
   const depositLeft = o.deposit_required - o.paid
@@ -96,13 +97,13 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
 
       {!finished && (
         <Card title="Next step" note={o.status === "confirmed" && depositLeft > 0 ? `Record the deposit of ${kes(depositLeft)} below before work starts.` : undefined}>
-          {moves.length ? <Moves order={o} moves={moves} role={role} /> : <Text>Marketplace staff handle the next step.</Text>}
+          {!may("metal_orders", "edit") ? <Text>Your role can look at orders but not move them on.</Text> : moves.length ? <Moves order={o} moves={moves} role={role} /> : <Text>Marketplace staff handle the next step.</Text>}
         </Card>
       )}
       {children}
-      {role === "vendor" && o.milestones.length > 0 && <Milestones order={o} />}
-      <Payments order={o} role={role} open={!finished && o.status !== "placed" && o.due > 0} />
-      {role === "admin" && o.milestones.length > 0 && (
+      {role === "vendor" && may("metal_orders", "edit") && o.milestones.length > 0 && <Milestones order={o} />}
+      <Payments order={o} role={role} open={may("metal_payments", "edit") && !finished && o.status !== "placed" && o.due > 0} />
+      {(role === "admin" || !may("metal_orders", "edit")) && o.milestones.length > 0 && (
         <Card title="Progress">
           <Stack>{o.milestones.map((m) => <Stack key={m.id} gap={4}><Text size="small">{m.name}: {m.done_at ? `done ${dayTime(m.done_at)}` : "not yet"}{m.note && `. ${m.note}`}</Text><Photos urls={m.photos} /></Stack>)}</Stack>
         </Card>
@@ -187,6 +188,7 @@ function Moves({ order: o, moves, role }: { order: OrderDetail; moves: Status[];
 function Payments({ order: o, role, open }: { order: OrderDetail; role: "admin" | "vendor"; open: boolean }) {
   const call = useCall()
   const act = useAction()
+  const may = useMay()
   const [voiding, setVoiding] = useState("")
   const depositLeft = o.deposit_required - o.paid
   const f = useForm({ amount: "", method: o.method === "pickup" ? "counter" : "cash", mpesa_code: "", received_by: "", reason: "" })
@@ -200,7 +202,7 @@ function Payments({ order: o, role, open }: { order: OrderDetail; role: "admin" 
               <Text size="small" style={p.voided_at ? { textDecoration: "line-through" } : undefined}>
                 {kes(p.amount)}, {PAID_BY[p.method] ?? p.method}{p.mpesa_code && ` ${p.mpesa_code}`}, taken by {p.received_by}, {dayTime(p.received_at)}
               </Text>
-              {role === "admin" && !p.voided_at && voiding !== p.id && <Button size="small" variant="transparent" onClick={() => setVoiding(p.id)}>Remove</Button>}
+              {role === "admin" && may("metal_payments", "manage") && !p.voided_at && voiding !== p.id && <Button size="small" variant="transparent" onClick={() => setVoiding(p.id)}>Remove</Button>}
               {p.voided_at && <Badge size="2xsmall">Removed</Badge>}
             </Row>
             {voiding === p.id && (

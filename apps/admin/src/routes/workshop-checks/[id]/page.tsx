@@ -1,6 +1,7 @@
 import { Card, Columns, day, Field, FilePicker, Form, Load, Photos, readFile, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
 import { Button, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { useState } from "react"
+import type { RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useParams } from "react-router-dom"
 import { getAuthHeaders } from "@mercurjs/admin"
 import { withCall } from "../../../lib/metal"
@@ -9,6 +10,8 @@ import type { WorkshopRow } from "../../../lib/workshop"
 declare const __BACKEND_URL__: string
 const KINDS: [string, string][] = [["national_id", "National ID"], ["permit", "Business permit"], ["kra_certificate", "KRA certificate"], ["other", "Other"]]
 const percent = (bps: number) => String(bps / 100)
+
+export const handle: RouteHandle = { permissions: "metal_workshops:manage" }
 
 function Workshop() {
   const { id } = useParams()

@@ -1,11 +1,12 @@
-import { Card, Columns, Field, Form, kes, Load, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
+import { Card, Columns, Field, Form, kes, Load, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { MapPin } from "@medusajs/icons"
 import { Badge, Button, Input, Text } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Delivery areas", icon: MapPin, rank: 3 }
+export const config: RouteConfig = { label: "Delivery areas", icon: MapPin, rank: 4, permissions: ["metal_zones:view"] }
+export const handle: RouteHandle = { permissions: "metal_zones:view" }
 
 type Zone = {
   id: string; name: string; areas: string | null; kind: string; is_active: boolean
@@ -14,13 +15,14 @@ type Zone = {
 const fee = (n: number | null) => (n === null ? "set on the call" : kes(n))
 
 function Zones() {
+  const may = useMay()
   const query = useData<{ zones: Zone[] }>("zones")
   const [editing, setEditing] = useState<string | null>(null)
   return (
     <Load query={query}>
       {({ zones }) => (
         <Card title="Delivery areas" note="Leave a fee empty when it has to be agreed on the confirmation call."
-          action={<Button size="small" variant="secondary" onClick={() => setEditing("new")}>Add an area</Button>}>
+          action={may("metal_zones", "edit") && <Button size="small" variant="secondary" onClick={() => setEditing("new")}>Add an area</Button>}>
           <Stack gap={16}>
             {editing === "new" && <ZoneForm onDone={() => setEditing(null)} />}
             {zones.map((z) => editing === z.id ? <ZoneForm key={z.id} zone={z} onDone={() => setEditing(null)} /> : (
@@ -30,7 +32,7 @@ function Zones() {
                   <Text size="small" className="text-ui-fg-subtle">{z.areas}</Text>
                   <Text size="small">Small {fee(z.rate_s)}, medium {fee(z.rate_m)}, large {fee(z.rate_l)}, extra large {fee(z.rate_xl)}</Text>
                 </Stack>
-                <Button size="small" variant="secondary" onClick={() => setEditing(z.id)}>Edit<span className="sr-only"> {z.name}</span></Button>
+                {may("metal_zones", "edit") && <Button size="small" variant="secondary" onClick={() => setEditing(z.id)}>Edit<span className="sr-only"> {z.name}</span></Button>}
               </Row>
             ))}
           </Stack>
