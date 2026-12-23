@@ -1,0 +1,44 @@
+import type { Pricing, Status } from "./types"
+
+export const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`
+
+export const day = (iso: string) =>
+  new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
+
+export const dayTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso))
+
+export const rateLabel = (p: Pricing) =>
+  p.mode === "fixed" ? kes(p.rate) : `${kes(p.rate)} per ${p.mode === "per_sqft" ? "sq ft" : "metre"}`
+
+export const days = (n: number) => (n === 0 ? "In stock" : n === 1 ? "Ready in 1 day" : `Ready in ${n} days`)
+
+export const statusText: Record<Status, string> = {
+  placed: "Waiting for our call",
+  confirmed: "Confirmed",
+  preparing: "Being made",
+  ready_for_pickup: "Ready for pickup",
+  out_for_delivery: "On the way",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  delivery_failed: "Delivery missed",
+}
+
+export const paymentMethod: Record<string, string> = { cash: "Cash", mpesa_till: "M-Pesa till", counter: "At the counter" }
+
+/** A quick price while the buyer types. The server works out the real one before anything is ordered. */
+export function estimate(p: Pricing, width: number | null, height: number | null): { price: number } | { problem: string } {
+  if (p.mode === "fixed") return { price: p.rate }
+  const check = (name: string, v: number | null, min: number | null, max: number | null) => {
+    if (!v) return `Enter the ${name}`
+    if (min && v < min) return `The smallest ${name} is ${min} mm`
+    if (max && v > max) return `The largest ${name} is ${max} mm`
+    return null
+  }
+  const wide = check(p.mode === "per_metre" ? "length" : "width", width, p.min_width_mm, p.max_width_mm)
+  if (wide) return { problem: wide }
+  if (p.mode === "per_metre") return { price: Math.max(Math.round((p.rate * width!) / 1000), p.min_charge) }
+  const high = check("height", height, p.min_height_mm, p.max_height_mm)
+  if (high) return { problem: high }
+  return { price: Math.max(Math.round((p.rate * width! * height!) / (304.8 * 304.8)), p.min_charge) }
+}

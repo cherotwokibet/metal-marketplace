@@ -1,0 +1,305 @@
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { randomUUID } from "crypto"
+import jwt from "jsonwebtoken"
+import seed from "../../src/scripts/seed"
+
+jest.setTimeout(240_000)
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+type Headers = { headers: Record<string, string> }
+type Any = any // responses are asserted field by field below
+
+medusaIntegrationTestRunner({
+  env: { SEED_DEMO: "true", SEED_DEMO_PASSWORD: "test-password", REDIS_URL: "" },
+  testSuite: ({ api, getContainer }) => {
+    let pub: Headers, admin: Headers, gates: Headers, windows: Headers, anchor: Headers
+    let items: Any[], zones: Any[]
+
+    const call = async (method: "get" | "post", url: string, headers: Headers, body: object = {}): Promise<Any> => {
+      const res = await (method === "get" ? api.get(url, headers) : api.post(url, body, headers)).catch((e: Any) => e.response)
+      return { status: res.status, ...res.data }
+    }
+    const ok = async (method: "get" | "post", url: string, headers: Headers, body: object = {}) => {
+      const res = await call(method, url, headers, body)
+      if (res.status >= 300) throw new Error(`${method} ${url}: ${res.status} ${res.message}`)
+      return res
+    }
+    const signIn = async (phone: string): Promise<Headers> => {
+      const { dev_code } = await ok("post", "/store/metal/phone/request", pub, { phone })
+      const { token } = await ok("post", "/store/metal/phone/verify", pub, { phone, code: dev_code, name: "Test Buyer" })
+      return { headers: { ...pub.headers, authorization: `Bearer ${token}` } }
+    }
+    const vendor = async (email: string): Promise<Headers> => {
+      const { token } = await ok("post", "/auth/member/emailpass", pub, { email, password: "test-password" })
+      const { data } = await getContainer().resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "seller", fields: ["id"], filters: { email } })
+      return { headers: { authorization: `Bearer ${token}`, "x-seller-id": data[0].id } }
+    }
+    const item = (handle: string) => items.find((i) => i.handle === handle)
+    const place = (buyer: Headers, lines: object[], fulfilment: object = { method: "pickup" }, key = randomUUID()) =>
+      call("post", "/store/metal/me/orders", buyer, { key, buyer_name: "Test Buyer", lines, fulfilment })
+    const move = (who: "admin" | "vendor", headers: Headers, id: string, body: object) =>
+      call("post", `/${who}/metal/orders/${id}/move`, headers, body)
+    const pay = (headers: Headers, id: string, amount: number, extra: object = { method: "cash" }) =>
+      call("post", `/vendor/metal/orders/${id}/payments`, headers, { amount, received_by: "Counter", ...extra })
+    const mine = async (buyer: Headers, id: string) => (await ok("get", `/store/metal/me/orders/${id}`, buyer)).order
+
+    beforeAll(async () => {
+      const container = getContainer()
+      await seed({ container, args: [] })
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const { data: [key] } = await query.graph({ entity: "api_key", fields: ["token"], filters: { title: "Storefront" } })
+      pub = { headers: { "x-publishable-api-key": key.token } }
+      const user = await container.resolve(Modules.USER).createUsers({ email: "staff@test.invalid" })
+      const identity = await container.resolve(Modules.AUTH).createAuthIdentities({
+        provider_identities: [{ provider: "emailpass", entity_id: "staff@test.invalid" }], app_metadata: { user_id: user.id },
+      })
+      const token = jwt.sign(
+        { actor_id: user.id, actor_type: "user", auth_identity_id: identity.id, app_metadata: { user_id: user.id } },
+        container.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig.http.jwtSecret as string
+      )
+      admin = { headers: { authorization: `Bearer ${token}` } }
+      gates = await vendor("gates@demo.invalid")
+      windows = await vendor("windows@demo.invalid")
+      anchor = await vendor("anchor@demo.invalid")
+      items = (await ok("get", "/store/metal/items", pub)).items
+      zones = (await ok("get", "/store/metal/zones", pub)).zones
+    })
+
+    it("lists the seeded catalogue with prices", () => {
+      expect(items).toHaveLength(10)
+      expect(item("window-frame-4x4").pricing).toMatchObject({ mode: "fixed", rate: 6800 })
+    })
+
+    it("prices on the server and ignores a price sent by the browser", async () => {
+      const line = { offer_id: item("square-bar-window-grill").offer_id, quantity: 2, width_mm: 1200, height_mm: 1200, unit_price: 1 }
+      const { workshops } = await ok("post", "/store/metal/price", pub, { lines: [line], method: "pickup" })
+      expect(workshops[0].items_total).toBe(8060)
+      const bad = await call("post", "/store/metal/price", pub, { lines: [{ ...line, width_mm: 9000 }], method: "pickup" })
+      expect(bad).toMatchObject({ status: 400, message: "The largest width is 3000 mm" })
+    })
+
+    describe("phone sign-in", () => {
+      it("refuses a wrong code, counts tries, and uses each code once", async () => {
+        const phone = "0711000001"
+        const { dev_code } = await ok("post", "/store/metal/phone/request", pub, { phone })
+        const wrong = dev_code === "000000" ? "111111" : "000000"
+        for (let i = 0; i < 5; i++) expect((await call("post", "/store/metal/phone/verify", pub, { phone, code: wrong })).status).toBe(400)
+        expect((await call("post", "/store/metal/phone/verify", pub, { phone, code: dev_code })).message).toMatch("Too many wrong tries")
+        const again = await ok("post", "/store/metal/phone/request", pub, { phone })
+        await ok("post", "/store/metal/phone/verify", pub, { phone, code: again.dev_code })
+        expect((await call("post", "/store/metal/phone/verify", pub, { phone, code: again.dev_code })).status).toBe(400)
+      })
+      it("limits codes per number", async () => {
+        for (let i = 0; i < 3; i++) await ok("post", "/store/metal/phone/request", pub, { phone: "0711000002" })
+        expect((await call("post", "/store/metal/phone/request", pub, { phone: "0711000002" })).message).toMatch("Too many codes")
+      })
+      it("needs a sign-in to order", async () => {
+        expect((await place(pub, [{ offer_id: item("window-frame-4x4").offer_id, quantity: 1 }])).status).toBe(401)
+      })
+    })
+
+    it("splits a basket by workshop, and a retry returns the same orders", async () => {
+      const buyer = await signIn("0711000003")
+      const lines = [
+        { offer_id: item("window-frame-4x4").offer_id, quantity: 1 },
+        { offer_id: item("square-bar-window-grill").offer_id, quantity: 1, width_mm: 1200, height_mm: 1200 },
+      ]
+      const town = zones.find((z) => z.name === "Eldoret town")
+      const to = { method: "delivery", zone_id: town.id, site_address: "Kapsoya" }
+      const key = randomUUID()
+      const [first, second] = await Promise.all([place(buyer, lines, to, key), place(buyer, lines, to, key)])
+      expect(first.orders.map((o: Any) => o.total).sort()).toEqual([4430, 7200])
+      expect(second.orders.map((o: Any) => o.order_id).sort()).toEqual(first.orders.map((o: Any) => o.order_id).sort())
+      expect((await ok("get", "/store/metal/me/orders", buyer)).orders).toHaveLength(2)
+      // The same key from someone else is a new order, never a look at this one.
+      const stranger = await signIn("0711000012")
+      const theirs = await place(stranger, [lines[0]], { method: "pickup" }, key)
+      expect(first.orders.map((o: Any) => o.order_id)).not.toContain(theirs.orders[0].order_id)
+      const { order_id } = first.orders[0]
+      expect((await call("get", `/store/metal/me/orders/${order_id}`, stranger)).status).toBe(404)
+    })
+
+    it("takes a pickup order from placed to completed, with the money and the code checked", async () => {
+      const buyer = await signIn("0711000004")
+      const { orders: [{ order_id: id }] } = await place(buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 1 }])
+
+      expect((await ok("get", "/vendor/metal/orders", gates)).orders.some((o: Any) => o.order_id === id)).toBe(false)
+      expect((await move("vendor", gates, id, { to: "confirmed" })).message).toMatch("Only marketplace staff")
+      expect((await pay(gates, id, 100)).message).toMatch("Confirm the order")
+      expect((await move("admin", admin, id, { to: "confirmed", note: "Called" })).status).toBe(200)
+      expect((await call("post", `/store/metal/me/orders/${id}/cancel`, buyer, { reason: "Changed my mind" })).status).toBe(400)
+
+      // Another workshop can neither see nor move it.
+      expect((await call("get", `/vendor/metal/orders/${id}`, windows)).status).toBe(404)
+      expect((await move("vendor", windows, id, { to: "preparing" })).status).toBe(404)
+
+      await move("vendor", gates, id, { to: "preparing" })
+      expect((await mine(buyer, id)).code).toBeNull()
+      await move("vendor", gates, id, { to: "ready_for_pickup" })
+      const { code } = await mine(buyer, id)
+      expect(code).toMatch(/^\d{6}$/)
+      expect((await ok("get", `/vendor/metal/orders/${id}`, gates)).order.code).toBeNull()
+
+      expect((await move("vendor", gates, id, { to: "completed", code })).message).toMatch("still due")
+      expect((await pay(gates, id, 16_501)).message).toMatch("Only KES 16,500")
+      expect((await pay(gates, id, 16_500, { method: "mpesa_till", mpesa_code: "short" })).message).toMatch("M-Pesa code")
+      expect((await pay(gates, id, 16_500, { method: "mpesa_till", mpesa_code: "SGH7X2K9QP" })).order.due).toBe(0)
+
+      const wrong = code === "000000" ? "111111" : "000000"
+      expect((await move("vendor", gates, id, { to: "completed", code: wrong })).message).toMatch("doesn't match")
+      expect((await move("vendor", gates, id, { to: "completed", code })).order.status).toBe("completed")
+
+      const { workshops } = await ok("get", "/admin/metal/commission", admin)
+      expect(workshops.find((w: Any) => w.name === "Demo Gates and Grills")).toMatchObject({
+        orders: 1, sales: 16_500, collected: { mpesa_till: 16_500, total: 16_500 }, commission: { due: 1650 },
+      })
+      const order = await getContainer().resolve(Modules.ORDER).retrieveOrder(id)
+      expect(order.status).toBe("completed")
+      expect((await move("admin", admin, id, { to: "cancelled", note: "x" })).status).toBe(400)
+
+      // The same M-Pesa code can't pay for a second order.
+      const { orders: [next] } = await place(buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 1 }])
+      await move("admin", admin, next.order_id, { to: "confirmed" })
+      expect((await pay(gates, next.order_id, 500, { method: "mpesa_till", mpesa_code: "SGH7X2K9QP" })).message).toMatch("already recorded")
+
+      expect((await call("post", `/store/metal/me/orders/${id}/review`, buyer, { rating: 5, note: "Strong door" })).status).toBe(201)
+      expect((await call("post", `/store/metal/me/orders/${id}/dispute`, buyer, { reason: "Lock sticks" })).status).toBe(201)
+      const { disputes } = await ok("get", "/admin/metal/disputes", admin)
+      expect((await ok("post", `/vendor/metal/disputes/${disputes[0].id}/reply`, gates, { workshop_reply: "We'll fix it" })).dispute.workshop_reply).toBeTruthy()
+      expect((await ok("post", `/admin/metal/disputes/${disputes[0].id}/resolve`, admin, { resolution: "Lock replaced" })).dispute.status).toBe("resolved")
+    })
+
+    it("locks the code after five wrong tries until staff send a new one", async () => {
+      const buyer = await signIn("0711000005")
+      const { orders: [{ order_id: id }] } = await place(buyer, [{ offer_id: item("shelf-bracket-pair").offer_id, quantity: 1 }])
+      await move("admin", admin, id, { to: "confirmed" })
+      await move("vendor", anchor, id, { to: "preparing" })
+      await move("vendor", anchor, id, { to: "ready_for_pickup" })
+      await pay(anchor, id, 450, { method: "counter" })
+      const { code } = await mine(buyer, id)
+      const wrong = code === "000000" ? "111111" : "000000"
+      for (let i = 0; i < 5; i++) await move("vendor", anchor, id, { to: "completed", code: wrong })
+      expect((await move("vendor", anchor, id, { to: "completed", code })).message).toMatch("Too many wrong codes")
+      await ok("post", `/admin/metal/orders/${id}/new-code`, admin)
+      const fresh = (await mine(buyer, id)).code
+      expect((await move("vendor", anchor, id, { to: "completed", code: fresh })).order.status).toBe("completed")
+    })
+
+    it("handles a refused delivery, then a second try", async () => {
+      const buyer = await signIn("0711000006")
+      const town = zones.find((z) => z.name === "Eldoret town")
+      const { orders: [{ order_id: id }] } = await place(
+        buyer, [{ offer_id: item("window-frame-4x4").offer_id, quantity: 1 }], { method: "delivery", zone_id: town.id, site_address: "West Indies" }
+      )
+      await move("admin", admin, id, { to: "confirmed" })
+      await move("vendor", anchor, id, { to: "preparing" })
+      expect((await move("vendor", anchor, id, { to: "out_for_delivery" })).message).toMatch("rider")
+      const rider = { rider_name: "Rider", rider_phone: "0700000009" }
+      await move("vendor", anchor, id, { to: "out_for_delivery", ...rider })
+      expect((await move("vendor", anchor, id, { to: "delivery_failed", note: "Not home" })).order.status).toBe("delivery_failed")
+      expect((await ok("get", `/admin/metal/orders/${id}`, admin)).buyer.refusals).toBe(1)
+      expect((await move("vendor", anchor, id, { to: "out_for_delivery", ...rider })).order.status).toBe("out_for_delivery")
+    })
+
+    it("makes staff price an odd delivery, and takes courier money first", async () => {
+      const buyer = await signIn("0711000007")
+      const other = zones.find((z) => z.kind === "courier")
+      const { orders: [{ order_id: id }] } = await place(
+        buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 1 }], { method: "courier", zone_id: other.id, site_address: "Kitale" }
+      )
+      expect((await move("admin", admin, id, { to: "confirmed" })).message).toMatch("Set the delivery fee")
+      expect((await move("admin", admin, id, { to: "confirmed", delivery_fee: 5000 })).order.total).toBe(21_500)
+      const order = await getContainer().resolve(Modules.ORDER).retrieveOrder(id, { select: ["total"], relations: ["shipping_methods"] })
+      expect(Number(order.total)).toBe(21_500)
+      await move("vendor", gates, id, { to: "preparing" })
+      const send = { to: "out_for_delivery", rider_name: "Courier", rider_phone: "WB123" }
+      expect((await move("vendor", gates, id, send)).message).toMatch("paid in full before dispatch")
+      await pay(gates, id, 21_500)
+      expect((await move("vendor", gates, id, send)).order.status).toBe("out_for_delivery")
+    })
+
+    it("holds new workshops to their trial limit", async () => {
+      const buyer = await signIn("0711000008")
+      const res = await place(buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 10 }])
+      expect(res.message).toMatch("orders up to KES 100,000")
+    })
+
+    it("runs a custom job from request to deposit, and one quote makes one order", async () => {
+      const buyer = await signIn("0711000009")
+      const other = await signIn("0711000010")
+      const { files: [file] } = await ok("post", "/store/metal/me/uploads", buyer, { files: [{ name: "sketch.png", data: PNG }] })
+      const { request, workshops_asked } = await ok("post", "/store/metal/me/quote-requests", buyer, {
+        buyer_name: "Test Buyer", category: "gates", item_type: "Sliding gate", description: "4 m sliding gate. Call 0712345678",
+        width_mm: 4000, height_mm: 2100, material: "Mild steel", site_address: "Elgon View", photos: [file.url],
+      })
+      expect(workshops_asked).toBe(3)
+
+      const quote = (amount: number) => ({
+        lines: [{ kind: "material", label: "Steel", amount }, { kind: "labour", label: "Welding", amount: 15_000 }],
+        lead_time_days: 10, size_class: "L", deposit_percent: 50,
+      })
+      for (const [who, amount] of [[gates, 35_000], [windows, 40_000], [anchor, 45_000]] as const) {
+        await ok("post", `/vendor/metal/quote-requests/${request.id}/quote`, who, quote(amount))
+      }
+      const seen = (await ok("get", "/vendor/metal/quote-requests", gates)).requests.find((r: Any) => r.id === request.id)
+      expect(seen).toMatchObject({ buyer_phone: null, buyer_name: "Test" })
+      await ok("post", `/vendor/metal/quote-requests/${request.id}/messages`, gates, { body: "Call me on 0722 000 111" })
+      const view = (await ok("get", `/store/metal/me/quote-requests/${request.id}`, buyer)).request
+      expect(view.workshops).toHaveLength(3)
+      expect(JSON.stringify(view)).not.toMatch(/0722/)
+      expect((await call("get", `/store/metal/me/quote-requests/${request.id}`, other)).status).toBe(404)
+
+      const [a, b] = [gates, windows].map((h) => view.workshops.find((w: Any) => w.seller_id === h.headers["x-seller-id"]).quote)
+      const accept = (id: string, who = buyer) => call("post", `/store/metal/me/quotes/${id}/accept`, who, { fulfilment: { method: "pickup" } })
+      expect((await accept(a.id, other)).status).toBe(404)
+      const results = await Promise.all([accept(a.id), accept(b.id)])
+      expect(results.filter((r) => r.status === 201)).toHaveLength(1)
+      const won = results.findIndex((r) => r.status === 201)
+      const [winner, loser] = won === 0 ? [gates, windows] : [windows, gates]
+      const { order_id: id } = results[won]
+
+      const mineNow = (await ok("get", "/store/metal/me/orders", buyer)).orders
+      expect(mineNow).toHaveLength(1)
+      const total = won === 0 ? 50_000 : 55_000
+      expect(mineNow[0]).toMatchObject({ seller_id: winner.headers["x-seller-id"], kind: "custom", total, deposit_required: total / 2 })
+      expect((await call("get", `/vendor/metal/orders/${id}`, loser)).status).toBe(404)
+
+      await move("admin", admin, id, { to: "confirmed" })
+      expect((await move("vendor", winner, id, { to: "preparing" })).message).toMatch("Record the deposit first")
+      await pay(winner, id, total / 2)
+      await move("vendor", winner, id, { to: "preparing" })
+      const { order } = await ok("get", `/vendor/metal/orders/${id}`, winner)
+      const step = order.milestones.find((m: Any) => m.name === "Cutting")
+      expect((await call("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: [] })).message).toMatch("photo")
+      expect((await call("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: ["https://evil.example/x.png"] })).status).toBe(400)
+      const { files: [progress] } = await ok("post", "/vendor/metal/uploads", winner, { files: [{ name: "cut.png", data: PNG }] })
+      expect((await ok("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: [progress.url] })).milestone.done_at).toBeTruthy()
+    })
+
+    it("verifies a workshop only when every check is in, and keeps documents encrypted", async () => {
+      const seller = gates.headers["x-seller-id"]
+      expect((await call("post", `/admin/metal/workshops/${seller}/verify`, admin)).message).toMatch("Still missing")
+      await ok("post", `/admin/metal/workshops/${seller}`, admin, { owner_id_number: "12345678", kra_pin: "a123456789b", visit_date: "2026-12-20" })
+      for (const kind of ["national_id", "permit"]) {
+        await ok("post", `/admin/metal/workshops/${seller}/documents`, admin, { kind, files: [{ name: `${kind}.png`, data: PNG }] })
+      }
+      const { profile } = await ok("post", `/admin/metal/workshops/${seller}/verify`, admin)
+      expect(profile.trial_order_limit).toBe(100_000)
+      expect(profile.address).toBe("Sample address, Langas")
+      expect((await call("get", `/admin/metal/workshops/${seller}/documents/0`, pub)).status).toBe(401)
+      const file = await api.get(`/admin/metal/workshops/${seller}/documents/0`, { ...admin, responseType: "arraybuffer" })
+      expect(Buffer.from(file.data).toString("base64")).toBe(PNG)
+      const stored = await getContainer().resolve(Modules.FILE).getAsBuffer(profile.documents[0].file_id)
+      expect(stored.includes(Buffer.from("PNG"))).toBe(false)
+      expect(JSON.stringify(await ok("get", "/vendor/metal/profile", gates))).not.toMatch(/12345678|A123456789B/)
+    })
+
+    it("keeps staff and workshop routes closed to buyers", async () => {
+      const buyer = await signIn("0711000011")
+      for (const url of ["/admin/metal/orders", "/admin/metal/commission", "/vendor/metal/orders"]) {
+        expect((await call("get", url, buyer)).status).toBe(401)
+      }
+    })
+  },
+})

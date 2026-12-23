@@ -1,0 +1,114 @@
+import { z } from "zod"
+import { SIZE_CLASSES } from "./delivery"
+import { normalizeKenyanPhone } from "./phone"
+
+export const fileBaseUrl = () => process.env.S3_FILE_URL || process.env.FILE_BACKEND_URL || "http://localhost:9000/static"
+
+/** Only pictures uploaded here are accepted, so nobody can plant links to other sites. */
+export const photo = z.string().max(500).refine((u) => u.startsWith(`${fileBaseUrl()}/`), "Upload the photo first")
+export const photos = z.array(photo).max(8).default([])
+
+const text = (max: number) => z.string().trim().min(1, "This can't be empty").max(max)
+export const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
+export const kes = z.number().int("Use whole shillings").min(0).max(50_000_000)
+const mm = z.number().int().min(1).max(50_000)
+const lat = z.number().min(-5.5).max(5.5).nullish()
+const lng = z.number().min(33).max(42.5).nullish()
+
+export const phone = z.string().max(20).transform((value, ctx) => {
+  const normal = normalizeKenyanPhone(value)
+  if (!normal) {
+    ctx.addIssue({ code: "custom", message: "Enter a Kenyan mobile number, like 0712 345 678" })
+    return z.NEVER
+  }
+  return normal
+})
+
+export const requestCode = z.object({ phone })
+export const verifyCode = z.object({ phone, code: z.string().regex(/^\d{6}$/, "Enter the 6 digits"), name: optionalText(80) })
+
+const lines = z.array(z.object({
+  offer_id: text(60), quantity: z.number().int().min(1).max(500), width_mm: mm.nullish(), height_mm: mm.nullish(),
+})).min(1, "Your basket is empty").max(50)
+const method = z.enum(["pickup", "delivery", "courier"])
+const fulfilment = z.object({
+  method, zone_id: optionalText(60), site_address: optionalText(300), lat, lng, note: optionalText(500),
+})
+
+export const priceRequest = z.object({ lines, method, zone_id: optionalText(60) })
+export const placeOrder = z.object({ key: z.uuid(), buyer_name: text(80), lines, fulfilment })
+export const reason = z.object({ reason: text(500) })
+export const review = z.object({ rating: z.number().int().min(1).max(5), note: optionalText(1000) })
+export const dispute = z.object({ reason: text(2000), photos })
+
+export const quoteRequest = z.object({
+  buyer_name: text(80), category: text(80), item_type: text(120), description: text(3000),
+  width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(1000).default(1),
+  material: text(60), gauge: optionalText(60), finish: optionalText(60), photos,
+  site_address: text(300), lat, lng, needed_by: z.iso.date().nullish(),
+})
+export const acceptQuote = z.object({ fulfilment })
+export const message = z.object({ body: text(2000), seller_id: optionalText(60) })
+
+export const sendQuote = z.object({
+  lines: z.array(z.object({
+    kind: z.enum(["material", "labour", "finishing", "transport", "installation", "other"]), label: text(120), amount: kes.min(1),
+  })).min(1, "Add at least one line").max(20),
+  deposit_percent: z.number().int().min(0).max(100).default(50),
+  lead_time_days: z.number().int().min(1).max(180),
+  warranty_days: z.number().int().min(30, "The minimum warranty is 30 days").max(730).default(30),
+  size_class: z.enum(SIZE_CLASSES), includes_delivery: z.boolean().default(false),
+  valid_days: z.number().int().min(1).max(30).default(7), notes: optionalText(1000),
+})
+export const milestone = z.object({ photos, note: optionalText(500) })
+
+export const moveOrder = z.object({
+  to: z.enum(["confirmed", "preparing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "delivery_failed"]),
+  note: z.string().trim().max(500).optional(), code: z.string().max(6).optional(),
+  rider_name: z.string().trim().max(80).optional(), rider_phone: z.string().trim().max(40).optional(),
+  proof_photo_url: photo.nullish(), delivery_fee: kes.optional(), deposit_required: kes.optional(),
+})
+export const payment = z.object({
+  amount: kes.min(1), method: z.enum(["cash", "mpesa_till", "counter"]), mpesa_code: optionalText(20), received_by: text(80),
+})
+
+const nullableMm = mm.nullable().default(null)
+export const offerPricing = z.object({
+  mode: z.enum(["fixed", "per_sqft", "per_metre"]), rate: kes, min_charge: kes.default(0),
+  min_width_mm: nullableMm, max_width_mm: nullableMm, min_height_mm: nullableMm, max_height_mm: nullableMm,
+  size_class: z.enum(SIZE_CLASSES), lead_time_days: z.number().int().min(0).max(180),
+  material: optionalText(60), gauge: optionalText(60), finish: optionalText(60),
+})
+
+// These save part of a profile, so a field that isn't sent must stay undefined and untouched.
+const patchText = (max: number) => z.string().trim().max(max).nullable().optional()
+export const workshopSelf = z.object({
+  phone: phone.nullable().optional(), till_number: z.string().regex(/^\d{5,7}$/, "Enter the till number").nullable().optional(),
+  address: patchText(200), opening_hours: patchText(120), lat, lng,
+  categories: z.array(text(80)).max(20).optional(), work_photos: z.array(photo).max(24).optional(),
+})
+export const workshopAdmin = workshopSelf.extend({
+  owner_name: patchText(120), owner_id_number: z.string().regex(/^\d{6,10}$/, "Enter the national ID number").nullable().optional(),
+  kra_pin: z.string().trim().toUpperCase().regex(/^[AP]\d{9}[A-Z]$/, "A KRA PIN looks like A123456789B").nullable().optional(),
+  is_vat_registered: z.boolean().optional(), is_anchor: z.boolean().optional(),
+  visit_date: z.iso.date().transform((d) => new Date(d)).nullable().optional(), visit_note: patchText(2000),
+  trial_order_limit: kes.nullable().optional(),
+  commission_catalogue_bps: z.number().int().min(0).max(5000).optional(),
+  commission_custom_bps: z.number().int().min(0).max(5000).optional(),
+})
+
+const rate = kes.nullable()
+export const zone = z.object({
+  id: z.string().max(60).optional(), name: text(80), areas: optionalText(300), kind: z.enum(["delivery", "courier"]),
+  rate_s: rate, rate_m: rate, rate_l: rate, rate_xl: rate, is_active: z.boolean().default(true),
+})
+export const resolution = z.object({ resolution: text(2000) })
+export const reply = z.object({ workshop_reply: text(2000) })
+export const commissionStatus = z.object({
+  seller_id: text(60), month: z.string().regex(/^\d{4}-\d{2}$/), status: z.enum(["invoiced", "paid"]),
+})
+export const blocked = z.object({ is_blocked: z.boolean() })
+export const upload = z.object({
+  files: z.array(z.object({ name: text(120), data: z.string().max(8_000_000, "That file is over 5 MB") })).min(1).max(8),
+})
+export const documentUpload = upload.extend({ kind: z.enum(["national_id", "permit", "kra_certificate", "other"]) })
