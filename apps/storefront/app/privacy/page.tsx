@@ -1,0 +1,33 @@
+import type { Metadata } from "next"
+import { DraftNote } from "@/components/draft-note"
+
+export const metadata: Metadata = { title: "Privacy" }
+
+export default function Privacy() {
+  return (
+    <article className="prose narrow">
+      <h1>Privacy</h1>
+      <DraftNote />
+      <p>This notice says what we keep about you and why. It follows Kenya's Data Protection Act, 2019.</p>
+      <h2>What we keep</h2>
+      <ul>
+        <li>Your name and phone number.</li>
+        <li>Your orders, quote requests, messages and photos.</li>
+        <li>Your delivery address, and your location if you choose to share it.</li>
+        <li>Payments you make, including the M-Pesa code. We never ask for your PIN.</li>
+        <li>For workshop owners: ID number, KRA PIN and business documents. Documents are stored encrypted.</li>
+      </ul>
+      <h2>Who sees it</h2>
+      <ul>
+        <li>The workshop sees your name, phone and address after your order is confirmed. Workshops quoting on a job see the job but not your phone number.</li>
+        <li>The rider sees what they need to deliver.</li>
+        <li>The companies that send our SMS and WhatsApp messages, and host our system, handle data for us.</li>
+      </ul>
+      <p>We don't sell your data.</p>
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct or delete what we keep about you. We keep payment records for as long as tax law requires. You can also complain to the Office of the Data Protection Commissioner.</p>
+      <h2>Cookies</h2>
+      <p>We use one cookie, to keep you signed in. Your basket is saved on your own phone.</p>
+    </article>
+  )
+}

@@ -1,6 +1,6 @@
 import type { Pricing, Status } from "./types"
 
-export const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`
+export const kes = (n: number) => `KES\u00a0${n.toLocaleString("en-KE")}`
 
 export const day = (iso: string) =>
   new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))

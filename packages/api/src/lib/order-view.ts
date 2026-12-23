@@ -54,6 +54,10 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     workshops.listWorkshopProfiles({ seller_id: order.seller_id }),
     order.zone_id ? desk.listDeliveryZones({ id: order.zone_id }) : Promise.resolve([]),
   ])
+  const reviews = viewer === "buyer" && order.status === "completed"
+    ? (await query.graph({ entity: "order", fields: ["id", "reviews.rating"], filters: { id: order.order_id } })).data as unknown as
+      { reviews?: { rating: number }[] }[]
+    : []
   const waiting = order.status === "ready_for_pickup" || order.status === "out_for_delivery"
   const items = ((data[0] as unknown as { items?: Item[] })?.items ?? []).map((i) => ({
     ...i, quantity: Number(i.quantity), unit_price: Number(i.unit_price),
@@ -63,6 +67,7 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     // The workshop must hear the code from the buyer, so it never sees it here.
     code: viewer === "admin" || (viewer === "buyer" && waiting) ? order.code : null,
     items,
+    my_rating: reviews[0]?.reviews?.[0]?.rating ?? null,
     zone_name: zones[0]?.name ?? null,
     events: events.map(({ from_status, to_status, actor, note, created_at }) => ({ from_status, to_status, actor, note: viewer === "buyer" && actor !== "buyer" && to_status === "confirmed" ? null : note, created_at })),
     payments: records.filter((r) => viewer === "admin" || !r.voided_at),

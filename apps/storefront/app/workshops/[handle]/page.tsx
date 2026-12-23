@@ -1,0 +1,40 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ItemCard, RatingText } from "@/components/item-card"
+import { day } from "@/lib/format"
+import { getItems, getWorkshops } from "@/lib/server"
+
+type Props = { params: Promise<{ handle: string }> }
+const find = async (params: Props["params"]) => {
+  const { handle } = await params
+  return (await getWorkshops()).find((w) => w.handle === decodeURIComponent(handle))
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const w = await find(params)
+  return w ? { title: w.name, description: w.description ?? undefined } : {}
+}
+
+export default async function WorkshopPage({ params }: Props) {
+  const w = await find(params)
+  if (!w) notFound()
+  const items = (await getItems()).filter((i) => i.workshop.id === w.id)
+  return (
+    <div className="stack-lg">
+      <div className="stack">
+        <h1>{w.name}</h1>
+        {w.description && <p>{w.description}</p>}
+        <dl className="specs">
+          {w.address && <><dt>Address</dt><dd>{w.address}</dd></>}
+          {w.opening_hours && <><dt>Open</dt><dd>{w.opening_hours}</dd></>}
+          <dt>Checked by us</dt><dd>{day(w.verified_at)}</dd>
+        </dl>
+        <RatingText rating={w.rating} />
+        {w.work_photos.length > 0 && <div className="photos">{w.work_photos.map((p) => <a key={p} href={p}><img src={p} alt={`Work by ${w.name}`} loading="lazy" /></a>)}</div>}
+      </div>
+      {items.length > 0 && <section className="stack"><h2>Items from this workshop</h2><div className="grid">{items.map((i) => <ItemCard key={i.offer_id} item={i} />)}</div></section>}
+      <div><Link href="/quote" className="btn plain">Ask for quotes on a custom job</Link></div>
+    </div>
+  )
+}
