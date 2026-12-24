@@ -1,4 +1,4 @@
-import { SIZE_CLASSES, type SizeClass } from "./delivery"
+import type { SizeClass } from "./delivery"
 import type { DeskStatus } from "./order-status"
 
 /** Work at the buyer's place: with a new order, or later on something that was bought here. */
@@ -87,8 +87,6 @@ export function warrantyAfter(kind: SiteKind, until: Date | string | null, days:
   const fresh = new Date(now.getTime() + days * 86_400_000)
   return current && current > fresh ? current : fresh
 }
-
-export const RATE_KEYS = SIZE_CLASSES.map((s) => `rate_${s.toLowerCase()}` as "rate_s" | "rate_m" | "rate_l" | "rate_xl")
 
 export type OfferedService = { kind: OrderKind; price: number | null; note: string | null }
 

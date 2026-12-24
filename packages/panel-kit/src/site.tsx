@@ -29,7 +29,7 @@ export const SiteBadge = ({ job: j }: { job: Pick<SiteJob, "status" | "visit_on"
   } as const)[j.status]
   return <Badge size="2xsmall" color={color}>{name}</Badge>
 }
-const price = (j: SiteJob) => (j.price === null ? "Not set yet" : j.price ? `${kes(j.price)}, paid after the work` : j.with_order ? "Included, nothing extra to pay" : "Free")
+const price = (j: SiteJob) => (j.price === null ? "Not set yet" : j.price ? `${kes(j.price)}${["done", "cancelled"].includes(j.status) ? "" : ", paid after the work"}` : j.with_order ? "Included, nothing extra to pay" : "Free")
 
 /** What the job sheet should say about the work at the buyer's place. */
 export const siteTerms = (jobs: SiteJob[]) =>

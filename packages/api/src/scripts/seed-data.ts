@@ -51,6 +51,7 @@ export const SITE_SERVICES: { workshop: number; kind: SiteKind; rates: [number |
   { workshop: 1, kind: "servicing", rates: [null, null, null, null], note: "Gate hinges, rollers and locks." },
   { workshop: 2, kind: "measuring", rates: [400, null, null, null], note: null },
   { workshop: 2, kind: "installation", rates: [350, 1300, null, null], note: "Glass isn't included." },
+  { workshop: 2, kind: "repaint", rates: [null, null, null, null], note: "Primer and two coats." },
 ]
 
 type SeedProduct = {

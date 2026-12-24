@@ -172,7 +172,7 @@ function Moves({ order: o, moves, role }: { order: OrderDetail; moves: Status[];
   if (!to) {
     return (
       <Stack>
-        {o.status === "placed" && <Text>Call {o.buyer_name} on <Phone number={o.buyer_phone} />. Read back each size, the address and the total before you confirm.</Text>}
+        {o.status === "placed" && <Text>Call {o.buyer_name} on <Phone number={o.buyer_phone} />. Read back each size, the address and the total{o.site_jobs.length > 0 && ", and the work at their place with its price,"} before you confirm.</Text>}
         <Row>
           {moves.map((s) => (
             <Button key={s} size="small" variant={s === "cancelled" ? "danger" : s === "delivery_failed" ? "secondary" : "primary"} isLoading={act.isPending}

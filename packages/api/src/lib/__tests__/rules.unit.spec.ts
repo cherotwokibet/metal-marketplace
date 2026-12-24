@@ -168,7 +168,7 @@ describe("what people read when a form is wrong", () => {
   const line = { offer_id: "o", quantity: 1 }
   it("puts the library's messages in plain words and keeps ours", () => {
     expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 0 }] })).toBe("Quantity can't be less than 1")
-    expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 501 }] })).toBe("Quantity can't be more than 500")
+    expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 5001 }] })).toBe("Quantity can't be more than 5000")
     expect(why(priceRequest, { method: "pickup", lines: [{ ...line, width_mm: "x" }] })).toBe("Check the width")
     expect(why(offerPricing, { mode: "fixed", rate: 0, size_class: "S", lead_time_days: 1 })).toBe("Rate: Enter a price above 0")
   })

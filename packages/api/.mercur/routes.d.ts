@@ -556,6 +556,11 @@ export type Routes = {
                     void: typeof import("../src/api/admin/metal/payments/[id]/void/route");
                 };
             };
+            siteJobs: typeof import("../src/api/admin/metal/site-jobs/route") & {
+                $id: {
+                    answer: typeof import("../src/api/admin/metal/site-jobs/[id]/answer/route");
+                };
+            };
             staff: typeof import("../src/api/admin/metal/staff/route") & {
                 $id: typeof import("../src/api/admin/metal/staff/[id]/route");
             };
@@ -751,6 +756,7 @@ export type Routes = {
                         jobSheet: typeof import("../src/api/store/metal/me/orders/[id]/job-sheet/route");
                         messages: typeof import("../src/api/store/metal/me/orders/[id]/messages/route");
                         review: typeof import("../src/api/store/metal/me/orders/[id]/review/route");
+                        siteJobs: typeof import("../src/api/store/metal/me/orders/[id]/site-jobs/route");
                     };
                 };
                 quoteRequests: typeof import("../src/api/store/metal/me/quote-requests/route") & {
@@ -762,6 +768,11 @@ export type Routes = {
                 quotes: {
                     $id: {
                         accept: typeof import("../src/api/store/metal/me/quotes/[id]/accept/route");
+                    };
+                };
+                siteJobs: {
+                    $id: {
+                        answer: typeof import("../src/api/store/metal/me/site-jobs/[id]/answer/route");
                     };
                 };
                 uploads: typeof import("../src/api/store/metal/me/uploads/route") & {
@@ -1105,6 +1116,14 @@ export type Routes = {
                     quote: typeof import("../src/api/vendor/metal/quote-requests/[id]/quote/route");
                 };
             };
+            siteJobs: typeof import("../src/api/vendor/metal/site-jobs/route") & {
+                $id: {
+                    cancel: typeof import("../src/api/vendor/metal/site-jobs/[id]/cancel/route");
+                    finish: typeof import("../src/api/vendor/metal/site-jobs/[id]/finish/route");
+                    offer: typeof import("../src/api/vendor/metal/site-jobs/[id]/offer/route");
+                };
+            };
+            siteServices: typeof import("../src/api/vendor/metal/site-services/route");
             summary: typeof import("../src/api/vendor/metal/summary/route");
             uploads: typeof import("../src/api/vendor/metal/uploads/route") & {
                 video: typeof import("../src/api/vendor/metal/uploads/video/route");
