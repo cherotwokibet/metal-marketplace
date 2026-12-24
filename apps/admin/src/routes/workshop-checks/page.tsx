@@ -1,14 +1,16 @@
-import { Card, day, Load, Row, Stack, useData } from "@acme/panel-kit"
+import { Card, day, Load, Row, Stack, useData, useMay } from "@acme/panel-kit"
 import { BuildingStorefront } from "@medusajs/icons"
 import { Badge, Button, StatusBadge, Text } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useNavigate } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 import type { WorkshopRow } from "../../lib/workshop"
 
-export const config: RouteConfig = { label: "Workshop checks", icon: BuildingStorefront, rank: 1 }
+export const config: RouteConfig = { label: "Workshop checks", icon: BuildingStorefront, group: "workshops", rank: 2, permissions: ["metal_workshops:view"] }
+export const handle: RouteHandle = { permissions: "metal_workshops:view" }
 
 function Workshops() {
+  const may = useMay()
   const navigate = useNavigate()
   const query = useData<{ workshops: WorkshopRow[] }>("workshops")
   return (
@@ -31,7 +33,7 @@ function Workshops() {
                         Joined {day(w.created_at)}{w.rating && `, ★ ${w.rating.average} from ${w.rating.count}`}
                       </Text>
                     </Stack>
-                    <Button size="small" variant="secondary" onClick={() => navigate(`/workshop-checks/${w.id}`)}>Open<span className="sr-only"> {w.name}</span></Button>
+                    {may("metal_workshops", "manage") && <Button size="small" variant="secondary" onClick={() => navigate(`/workshop-checks/${w.id}`)}>Open<span className="sr-only"> {w.name}</span></Button>}
                   </Row>
                 </li>
               ))}

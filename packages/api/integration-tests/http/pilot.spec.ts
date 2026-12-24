@@ -13,7 +13,7 @@ type Any = any // responses are asserted field by field below
 medusaIntegrationTestRunner({
   env: { SEED_DEMO: "true", SEED_DEMO_PASSWORD: "test-password", REDIS_URL: "" },
   testSuite: ({ api, getContainer }) => {
-    let pub: Headers, admin: Headers, gates: Headers, windows: Headers, anchor: Headers
+    let pub: Headers, admin: Headers & { id: string }, gates: Headers, windows: Headers, anchor: Headers
     let items: Any[], zones: Any[]
 
     const call = async (method: "get" | "post", url: string, headers: Headers, body: object = {}): Promise<Any> => {
@@ -35,6 +35,18 @@ medusaIntegrationTestRunner({
       const { data } = await getContainer().resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "seller", fields: ["id"], filters: { email } })
       return { headers: { authorization: `Bearer ${token}`, "x-seller-id": data[0].id } }
     }
+    const staffUser = async (email: string): Promise<Headers & { id: string }> => {
+      const container = getContainer()
+      const user = await container.resolve(Modules.USER).createUsers({ email })
+      const identity = await container.resolve(Modules.AUTH).createAuthIdentities({
+        provider_identities: [{ provider: "emailpass", entity_id: email }], app_metadata: { user_id: user.id },
+      })
+      const token = jwt.sign(
+        { actor_id: user.id, actor_type: "user", auth_identity_id: identity.id, app_metadata: { user_id: user.id } },
+        container.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig.http.jwtSecret as string
+      )
+      return { id: user.id, headers: { authorization: `Bearer ${token}` } }
+    }
     const item = (handle: string) => items.find((i) => i.handle === handle)
     const place = (buyer: Headers, lines: object[], fulfilment: object = { method: "pickup" }, key = randomUUID()) =>
       call("post", "/store/metal/me/orders", buyer, { key, buyer_name: "Test Buyer", lines, fulfilment })
@@ -50,15 +62,7 @@ medusaIntegrationTestRunner({
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
       const { data: [key] } = await query.graph({ entity: "api_key", fields: ["token"], filters: { title: "Storefront" } })
       pub = { headers: { "x-publishable-api-key": key.token } }
-      const user = await container.resolve(Modules.USER).createUsers({ email: "staff@test.invalid" })
-      const identity = await container.resolve(Modules.AUTH).createAuthIdentities({
-        provider_identities: [{ provider: "emailpass", entity_id: "staff@test.invalid" }], app_metadata: { user_id: user.id },
-      })
-      const token = jwt.sign(
-        { actor_id: user.id, actor_type: "user", auth_identity_id: identity.id, app_metadata: { user_id: user.id } },
-        container.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig.http.jwtSecret as string
-      )
-      admin = { headers: { authorization: `Bearer ${token}` } }
+      admin = await staffUser("staff@test.invalid")
       gates = await vendor("gates@demo.invalid")
       windows = await vendor("windows@demo.invalid")
       anchor = await vendor("anchor@demo.invalid")
@@ -307,6 +311,57 @@ medusaIntegrationTestRunner({
       const stored = await getContainer().resolve(Modules.FILE).getAsBuffer(profile.documents[0].file_id)
       expect(stored.includes(Buffer.from("PNG"))).toBe(false)
       expect(JSON.stringify(await ok("get", "/vendor/metal/profile", gates))).not.toMatch(/12345678|A123456789B/)
+    })
+
+    it("gives each staff role its own part of the work", async () => {
+      const mate = await staffUser("mate@test.invalid")
+      const status = async (method: "get" | "post", url: string, body?: object) => (await call(method, url, mate, body)).status
+      // Nobody is named owner yet, so the panel works as it did before roles.
+      expect((await ok("get", "/admin/metal/staff", mate)).me.role).toBe("owner")
+
+      await ok("post", `/admin/metal/staff/${mate.id}`, admin, { role: "orders" })
+      const list = await ok("get", "/admin/metal/staff", admin)
+      expect(list.staff.map((x: Any) => [x.email, x.role, x.is_set]).sort()).toEqual([["mate@test.invalid", "orders", true], ["staff@test.invalid", "owner", true]])
+      expect(list.changes).toHaveLength(2)
+
+      const today = await ok("get", "/admin/metal/summary", mate)
+      expect(today.me.role).toBe("orders")
+      expect(today.orders_by_day).toHaveLength(30)
+      expect(today.money.received).toBeLessThanOrEqual(today.money.expected)
+      expect(Array.isArray(today.top_workshops)).toBe(true)
+      expect(await status("get", "/admin/metal/orders")).toBe(200)
+      expect(await status("get", "/admin/metal/commission")).toBe(400)
+      expect(await status("post", "/admin/metal/zones", { name: "Free" })).toBe(400)
+      expect((await call("post", "/admin/metal/zones", mate, { name: "Free" })).message).toMatch("Your role doesn't cover this")
+      expect(await status("post", `/admin/metal/staff/${mate.id}`, { role: "owner" })).toBe(400)
+      // The platform's own pages follow the same roles.
+      expect(await status("get", "/admin/products")).toBe(200)
+      expect(await status("post", "/admin/products", { title: "X" })).toBe(403)
+      for (const url of ["/admin/users", "/admin/invites", "/admin/api-keys"]) expect(await status("get", url)).toBe(403)
+      const seller = gates.headers["x-seller-id"]
+      await ok("post", `/admin/metal/workshops/${seller}`, admin, { owner_id_number: "12345678" })
+      expect(JSON.stringify(await ok("get", "/admin/metal/workshops", mate))).not.toMatch("12345678")
+      expect(JSON.stringify(await ok("get", "/admin/metal/workshops", admin))).toMatch("12345678")
+
+      await ok("post", `/admin/metal/staff/${mate.id}`, admin, { role: "accounts" })
+      expect(await status("get", "/admin/metal/commission")).toBe(200)
+      expect(await status("post", "/admin/metal/orders/none/move", { to: "confirmed" })).toBe(400)
+      expect((await call("post", `/admin/metal/staff/${admin.id}`, admin, { role: "orders" })).message).toMatch("your own owner role")
+      const removed = await api.delete(`/admin/users/${admin.id}`, admin).catch((e: Any) => e.response)
+      expect(removed.data.message).toMatch("This person is an owner")
+    })
+
+    it("gives each person in a workshop their own part of the work", async () => {
+      const home = await ok("get", "/vendor/metal/summary", gates)
+      expect(home.counts.placed).toBeUndefined()
+      expect(home.to_start).toEqual([])
+      expect(home.sales_by_day).toHaveLength(30)
+      expect(home.on_open_orders).toEqual({ expected: 0, received: 0 })
+      const pg = getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION)
+      await pg("seller_member").where({ seller_id: gates.headers["x-seller-id"] }).update({ is_owner: false, role_id: "role_seller_accounting" })
+      expect((await call("get", "/vendor/metal/orders", gates)).status).toBe(200)
+      expect((await call("post", "/vendor/metal/profile", gates, { address: "New" })).message).toMatch("Your role doesn't cover this")
+      expect((await call("get", "/vendor/metal/quote-requests", gates)).status).toBe(400)
     })
 
     it("keeps staff and workshop routes closed to buyers", async () => {

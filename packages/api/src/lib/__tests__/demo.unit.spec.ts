@@ -1,4 +1,8 @@
+import { existsSync } from "fs"
+import path from "path"
 import { readCommons } from "../commons"
+import { needsSample, SAMPLE_PICTURES, withoutCredit } from "../../scripts/demo-data"
+import { PRODUCTS } from "../../scripts/seed-data"
 import { DEMO_PUBLISHABLE_KEY, demoMode } from "../demo"
 
 describe("demo", () => {
@@ -26,5 +30,22 @@ describe("photos from Wikimedia Commons", () => {
     const pages = { "-1": { title: "File:Gone.jpg" }, 1: page("File:A.jpg", "CC BY-NC 4.0"), 2: page("File:B.jpg", undefined), 3: page("File:C.jpg", "Fair use") }
     expect(readCommons({ query: { pages } }).size).toBe(0)
     expect(readCommons({}).size).toBe(0)
+  })
+})
+
+describe("sample pictures", () => {
+  it("has one for every sample product, and the shop holds the file", () => {
+    for (const { handle } of PRODUCTS) {
+      const file = path.join(__dirname, `../../../../../apps/storefront/public/samples/${SAMPLE_PICTURES[handle]}.jpg`)
+      expect([handle, existsSync(file)]).toEqual([handle, true])
+    }
+  })
+  it("replaces borrowed and missing pictures, and keeps uploaded ones", () => {
+    expect(needsSample(null)).toBe(true)
+    expect(needsSample("https://upload.wikimedia.org/a/960px-Gate.jpg")).toBe(true)
+    expect(needsSample("https://shop.example/samples/gate.jpg")).toBe(true)
+    expect(needsSample("https://files.example/static/123-gate.jpg")).toBe(false)
+    expect(withoutCredit("A gate. Sample photo: Jane, CC BY 4.0, via Wikimedia Commons.")).toBe("A gate.")
+    expect(withoutCredit("A gate.")).toBe("A gate.")
   })
 })

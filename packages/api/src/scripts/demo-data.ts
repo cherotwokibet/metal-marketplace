@@ -1,19 +1,27 @@
 import type { QuoteLine } from "../workflows/quotes"
 
-/**
- * Photos by file name on Wikimedia Commons. The script asks Commons for the author and licence, uses a photo
- * only if its licence is open, and writes the credit beside it.
- */
-export const ITEM_PHOTOS: Record<string, string> = {
-  "steel-casement-window": "Lustron Tripartite Window.jpg",
-  "square-bar-window-grill": "Barred Window (12491121733).jpg",
-  "ornamental-window-grill": "Decorative burglar bars.jpg",
-  "double-swing-gate": "Hanbury Hall Gardens - wrought iron gate.jpg",
-  "steel-security-door": "Steel Door.png",
-  "staircase-railing": "Stainless steel railing.jpg",
-  "shelf-bracket-pair": "Three white metallic shelf brackets - B.jpg",
+/** Product handle to file name in the shop's `public/samples` folder. We made these pictures on a computer. */
+export const SAMPLE_PICTURES: Record<string, string> = {
+  "steel-casement-window": "casement-window",
+  "window-frame-4x4": "window-frame",
+  "square-bar-window-grill": "bar-grill",
+  "ornamental-window-grill": "scroll-grill",
+  "double-swing-gate": "double-gate",
+  "steel-security-door": "security-door",
+  "curtain-rod": "curtain-rod",
+  "double-curtain-rod": "double-curtain-rod",
+  "staircase-railing": "stair-railing",
+  "shelf-bracket-pair": "shelf-brackets",
 }
-/** By workshop, in the order of WORKSHOPS. */
+/** Products without a picture get one. So do those with an earlier sample or a borrowed Commons photo. */
+export const needsSample = (thumbnail: string | null) => !thumbnail || /\/samples\/|(^|\.|\/)wikimedia\.org\//.test(thumbnail)
+/** Takes off the photo credit that earlier demos added, now that the borrowed photo is gone. */
+export const withoutCredit = (description: string | null) => description?.replace(/ Sample photo: .*$/s, "") ?? null
+
+/**
+ * Photos of people at work, by file name on Wikimedia Commons and in the order of WORKSHOPS. The script asks Commons
+ * for the author and licence, uses a photo only if its licence is open, and writes the credit beside it.
+ */
 export const WORK_PHOTOS = [
   ["A fabricator welds metal plates together.jpg", "Aluminium welding.jpg"],
   ["Welder smoothing the surface of a gate.jpg", "Welder at work (Unsplash).jpg"],

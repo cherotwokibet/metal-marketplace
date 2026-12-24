@@ -3,40 +3,33 @@ import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import { addToBasket } from "@/lib/client"
 import { estimate, kes } from "@/lib/format"
+import { isSample } from "@/lib/samples"
 import type { Item } from "@/lib/types"
 import { Drawing } from "./drawing"
 import { Quantity } from "./quantity"
+import { SaveButton } from "./save-button"
+import { show, UnitSelect, useSize } from "./size-fields"
 
-const UNITS = { mm: 1, cm: 10, ft: 304.8 } as const
-type Unit = keyof typeof UNITS
-const toMm = (text: string, unit: Unit) => {
-  const n = Number.parseFloat(text)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * UNITS[unit]) : null
-}
-const show = (mm: number, unit: Unit) => String(Math.round((mm / UNITS[unit]) * 1000) / 1000)
+type Props = { item: Item; children: ReactNode; start?: { width: number | null; height: number | null } }
 
-export function SizePicker({ item, children }: { item: Item; children: ReactNode }) {
+export function SizePicker({ item, children, start }: Props) {
   const p = item.pricing
-  const [unit, setUnit] = useState<Unit>("mm")
-  const [width, setWidth] = useState("")
-  const [height, setHeight] = useState("")
+  const sized = p.mode !== "fixed"
+  const { unit, setUnit, width, setWidth, height, setHeight, w: typedW, h: typedH } = useSize(start)
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
   const [tried, setTried] = useState(false)
+  // The drawing shows the size as it is typed, so it comes forward as soon as there is one.
+  const pictures = item.images.length ? item.images : item.thumbnail ? [item.thumbnail] : []
+  const [view, setView] = useState<string>(pictures[0] && !start?.width ? pictures[0] : "drawing")
 
-  const w = p.mode === "fixed" ? null : toMm(width, unit)
-  const h = p.mode === "per_sqft" ? toMm(height, unit) : null
+  const w = sized ? typedW : null
+  const h = p.mode === "per_sqft" ? typedH : null
   const result = estimate(p, w, h)
   const category = item.categories[0]?.handle ?? ""
   const limits = (min: number | null, max: number | null) => (min && max ? `${show(min, unit)} to ${show(max, unit)} ${unit}` : "")
   const typed = p.mode === "per_sqft" ? w && h : w
-
-  function changeUnit(next: Unit) {
-    const convert = (text: string) => { const mm = toMm(text, unit); return mm ? show(mm, next) : "" }
-    setWidth(convert(width))
-    setHeight(convert(height))
-    setUnit(next)
-  }
+  const price = "price" in result ? kes(result.price * quantity) : ""
 
   function add() {
     setTried(true)
@@ -49,6 +42,7 @@ export function SizePicker({ item, children }: { item: Item; children: ReactNode
     <div className="field">
       <label htmlFor={id}>{name}</label>
       <input id={id} inputMode="decimal" value={value} aria-describedby={`${id}-hint`}
+        onFocus={() => setView("drawing")}
         onChange={(e) => { set(e.target.value.replace(",", ".")); setAdded(false) }} />
       <span id={`${id}-hint`} className="hint">{limits(min, max)}</span>
     </div>
@@ -56,26 +50,32 @@ export function SizePicker({ item, children }: { item: Item; children: ReactNode
 
   return (
     <div className="split">
-      <div className="stack stick">
-        <div className="drawing">
-          <Drawing category={category} width={w} height={h} dimensions={p.mode !== "fixed"}
-            label={w ? `Drawing at ${w}${h ? ` by ${h}` : ""} millimetres` : `Drawing of ${item.title}`} />
-        </div>
-        {item.images.length > 0 && <div className="photos">{item.images.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</div>}
+      <div className="stack-sm stick gallery">
+        <figure>
+          {view === "drawing" ? (
+            <div className="drawing">
+              <Drawing category={category} width={w} height={h} dimensions={sized}
+                label={w ? `Drawing at ${w}${h ? ` by ${h}` : ""} millimetres` : `Drawing of ${item.title}`} />
+            </div>
+          ) : <img src={view} alt={item.title} width={800} height={600} />}
+          {isSample(view) && <figcaption className="sample">Sample picture</figcaption>}
+        </figure>
+        {pictures.length > 0 && (
+          <div className="thumbs" role="group" aria-label="Pictures">
+            {pictures.map((src, i) => <button key={src} type="button" aria-pressed={view === src} aria-label={`Picture ${i + 1}`} onClick={() => setView(src)}><img src={src} alt="" loading="lazy" /></button>)}
+            <button type="button" aria-pressed={view === "drawing"} onClick={() => setView("drawing")} className="thumb-drawing" aria-label={sized ? "Drawing at your size" : "Drawing"}><Drawing category={category} /></button>
+          </div>
+        )}
+        {isSample(pictures[0] ?? null) && <p className="small muted">This is not a real photo. We made it with AI to show the style. Ask to see the workshop's own work when we call.</p>}
       </div>
       <div className="stack">
         {children}
-        <form className="panel stack" onSubmit={(e) => { e.preventDefault(); add() }}>
-          {p.mode !== "fixed" && (
+        <form id="buy" className="panel stack" onSubmit={(e) => { e.preventDefault(); add() }}>
+          {sized && (
             <>
               <div className="between">
                 <h2>Your size</h2>
-                <div>
-                  <label htmlFor="unit" className="sr">Unit</label>
-                  <select id="unit" value={unit} onChange={(e) => changeUnit(e.target.value as Unit)} style={{ width: "auto" }}>
-                    <option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="ft">Feet</option>
-                  </select>
-                </div>
+                <div><UnitSelect id="unit" unit={unit} onChange={setUnit} /></div>
               </div>
               <div className={p.mode === "per_sqft" ? "pair" : ""} style={{ alignItems: "start" }}>
                 {size("width", p.mode === "per_metre" ? "Length" : "Width", width, setWidth, p.min_width_mm, p.max_width_mm)}
@@ -85,12 +85,16 @@ export function SizePicker({ item, children }: { item: Item; children: ReactNode
           )}
           <div className="between" style={{ alignItems: "center" }}>
             <Quantity value={quantity} onChange={(n) => { setQuantity(n); setAdded(false) }} label={item.title} />
-            <output className="total" aria-live="polite">{"price" in result ? kes(result.price * quantity) : ""}</output>
+            <output className="total" aria-live="polite">{price}</output>
           </div>
-          {"price" in result && p.mode !== "fixed" && result.price === p.min_charge && <p className="hint">This is the smallest charge for this item.</p>}
+          {"price" in result && sized && result.price === p.min_charge && <p className="hint">This is the smallest charge for this item.</p>}
           {"problem" in result && (tried || typed) && <p role="alert" className="error">{result.problem}</p>}
-          <button className="btn wide">Add to basket</button>
+          <div className="buy-bar">
+            <span className="buy-price num" aria-hidden="true">{price || "Enter your size"}</span>
+            <button className="btn wide">Add to basket</button>
+          </div>
           {added && <p role="status" className="notice good">Added. <Link href="/basket">Go to your basket</Link></p>}
+          <SaveButton offer_id={item.offer_id} title={item.title} words />
         </form>
         <p className="small muted">Not sure of the size? Order your best guess and tell us when we call to confirm.</p>
       </div>

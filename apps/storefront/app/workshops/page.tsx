@@ -1,25 +1,16 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { RatingText } from "@/components/item-card"
-import { getWorkshops } from "@/lib/server"
+import { WorkshopCard } from "@/components/workshop-card"
+import { getItems, getWorkshops } from "@/lib/server"
 
 export const metadata: Metadata = { title: "Workshops" }
 
 export default async function Workshops() {
-  const workshops = await getWorkshops()
+  const [workshops, items] = await Promise.all([getWorkshops(), getItems()])
   return (
-    <div className="stack narrow">
-      <h1>Workshops</h1>
-      <p>We check each workshop's ID and visit it before it can sell here.</p>
-      <ul className="panel rows">
-        {workshops.map((w) => (
-          <li key={w.id}>
-            <Link href={`/workshops/${w.handle}`} className="fill stack-sm">
-              <h3>{w.name}</h3>{w.address && <span className="muted">{w.address}</span>}{w.description && <p>{w.description}</p>}<RatingText rating={w.rating} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="stack">
+      <div className="page-head"><h1>Workshops</h1>
+      <p className="muted">We check each workshop's ID and visit it before it can sell here.</p></div>
+      <ul className="shops">{workshops.map((w) => <li key={w.id}><WorkshopCard workshop={w} items={items.filter((i) => i.workshop.id === w.id)} /></li>)}</ul>
     </div>
   )
 }

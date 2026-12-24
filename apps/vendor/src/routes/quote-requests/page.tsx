@@ -1,13 +1,14 @@
-import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, Phone, Photos, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
+import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, Phone, Photos, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { DocumentText } from "@medusajs/icons"
 import { Button, IconButton, Input, StatusBadge, Text, Textarea } from "@medusajs/ui"
 import { XMark } from "@medusajs/icons"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Quote requests", icon: DocumentText, rank: 1 }
+export const config: RouteConfig = { label: "Quote requests", icon: DocumentText, group: "work", rank: 2, permissions: ["metal_quotes:view"] }
+export const handle: RouteHandle = { permissions: "metal_quotes:view" }
 
 type Line = { kind: string; label: string; amount: number }
 type Request = {
@@ -40,6 +41,7 @@ function Requests() {
 }
 
 function RequestCard({ request: r }: { request: Request }) {
+  const may = useMay()
   const call = useCall()
   const act = useAction()
   const [quoting, setQuoting] = useState(false)
@@ -59,11 +61,11 @@ function RequestCard({ request: r }: { request: Request }) {
         {r.quote && !quoting && (
           <Facts rows={[["Your price", kes(r.quote.total)], ["Deposit", `${r.quote.deposit_percent}%`], ["Time", `${r.quote.lead_time_days} days`], ["Valid until", day(r.quote.valid_until)]]} />
         )}
-        {r.status === "open" && (quoting ? <QuoteForm request={r} onDone={() => setQuoting(false)} /> : <Row><Button size="small" onClick={() => setQuoting(true)}>{r.quote ? "Change your quote" : "Send a quote"}</Button></Row>)}
+        {r.status === "open" && may("metal_quotes", "manage") && (quoting ? <QuoteForm request={r} onDone={() => setQuoting(false)} /> : <Row><Button size="small" onClick={() => setQuoting(true)}>{r.quote ? "Change your quote" : "Send a quote"}</Button></Row>)}
         {r.messages.length > 0 && (
           <Stack gap={4}>{r.messages.map((m) => <Text key={m.id} size="small"><strong>{m.sender === "workshop" ? "You" : r.buyer_name}:</strong> {m.body}</Text>)}</Stack>
         )}
-        {(r.status === "open" || r.won) && (
+        {(r.status === "open" || r.won) && may("metal_quotes", "edit") && (
           <Form submit="Send message" busy={act.isPending} onSubmit={() => act.mutate({ done: "Message sent", run: async () => { await call(`quote-requests/${r.id}/messages`, { body: f.values.body }); f.reset() } })}>
             <Field label="Message the buyer"><Input {...f.bind("body")} required placeholder="Ask about sizes, or arrange a visit" /></Field>
           </Form>

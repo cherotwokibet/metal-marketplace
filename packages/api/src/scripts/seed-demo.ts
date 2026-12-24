@@ -1,7 +1,6 @@
 import { randomUUID } from "crypto"
 import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { createReviewWorkflow } from "@mercurjs/core/workflows"
 import { MercurModules } from "@mercurjs/types"
 import { findCommonsPhotos } from "../lib/commons"
@@ -13,31 +12,29 @@ import { placeOrdersWorkflow } from "../workflows/place-orders"
 import { acceptQuoteWorkflow, createQuoteRequestWorkflow, postMessageWorkflow, sendQuoteWorkflow } from "../workflows/quotes"
 import { recordPaymentWorkflow } from "../workflows/record-payment"
 import { saveWorkshopProfileWorkflow } from "../workflows/workshops"
-import { BUYERS, ITEM_PHOTOS, ORDERS, QUOTE_REQUESTS, WORK_PHOTOS } from "./demo-data"
-import { WORKSHOPS } from "./seed-data"
+import { BUYERS, ORDERS, QUOTE_REQUESTS, WORK_PHOTOS } from "./demo-data"
+import { addSamplePictures } from "./sample-pictures"
+import { CATEGORIES, WORKSHOPS } from "./seed-data"
 
 /** Fills the online demo with photos, buyers, orders at every stage, quotes and reviews. Run after `seed`. */
 export default async function seedDemoOrders({ container }: ExecArgs) {
   if (!demoMode()) throw new Error("Set DEMO_MODE=true. This script is only for the demo.")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { desk, payments, phones, quotes } = services(container)
+  const { desk, payments, phones, quotes, workshops } = services(container)
   await container.resolve(ContainerRegistrationKeys.PG_CONNECTION)("api_key")
     .where({ type: "publishable", title: "Storefront" }).update({ token: DEMO_PUBLISHABLE_KEY })
+  // Before the check below, so a demo that is already running gets the new pictures too.
+  await addSamplePictures(container)
+  // The first sample workshop does every kind of work, also kinds that were added later.
+  const [anchor] = await workshops.listWorkshopProfiles({ is_anchor: true }, { take: 1 })
+  if (anchor) await workshops.updateWorkshopProfiles({ id: anchor.id, categories: CATEGORIES.map((c) => c.handle) as never })
 
   if ((await phones.listBuyers({ phone: BUYERS[0].phone })).length) return
 
   const { data: found } = await query.graph({ entity: "seller", fields: ["id", "email"], filters: { email: WORKSHOPS.map((w) => w.email) } })
   const sellers = WORKSHOPS.map((w) => (found as unknown as { id: string; email: string }[]).find((s) => s.email === w.email)!.id)
 
-  const photos = await findCommonsPhotos([...Object.values(ITEM_PHOTOS), ...WORK_PHOTOS.flat()])
-  const { data: products } = await query.graph({ entity: "product", fields: ["id", "handle", "description"], filters: { handle: Object.keys(ITEM_PHOTOS) } })
-  for (const p of products as { id: string; handle: string; description: string | null }[]) {
-    const photo = photos.get(ITEM_PHOTOS[p.handle])
-    if (!photo) continue
-    await updateProductsWorkflow(container).run({
-      input: { products: [{ id: p.id, thumbnail: photo.url, images: [{ url: photo.url }], description: `${p.description} Sample photo: ${photo.credit}.` }] },
-    })
-  }
+  const photos = await findCommonsPhotos(WORK_PHOTOS.flat())
   for (const [i, names] of WORK_PHOTOS.entries()) {
     const work = names.flatMap((n) => photos.get(n) ?? [])
     if (work.length) {

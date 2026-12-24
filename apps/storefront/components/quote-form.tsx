@@ -5,7 +5,13 @@ import { api, ApiError, uploadPhotos } from "@/lib/client"
 import { PhotoPicker } from "./photo-picker"
 import { SignIn } from "./sign-in"
 
-export function QuoteForm({ categories, signedIn }: { categories: { handle: string; name: string }[]; signedIn: boolean }) {
+type Props = {
+  categories: { handle: string; name: string }[]; signedIn: boolean
+  /** A common job the buyer tapped, so the form doesn't open empty. */
+  start?: { job: string; name: string; category: string; tell: string }
+}
+
+export function QuoteForm({ categories, signedIn, start }: Props) {
   const router = useRouter()
   const [ready, setReady] = useState(signedIn)
   const [files, setFiles] = useState<File[]>([])
@@ -35,25 +41,26 @@ export function QuoteForm({ categories, signedIn }: { categories: { handle: stri
   }
 
   return (
+    <div className={start ? "split" : ""}>
     <div className="stack narrow">
-      <h1>Get quotes for a custom job</h1>
+      <h1>{start ? `Get quotes: ${start.name.toLowerCase()}` : "Get quotes for a custom job"}</h1>
       <p>Tell us what you need. Up to five workshops that do this kind of work send you a price. They only see your phone number if you accept.</p>
       {!ready ? <SignIn onDone={() => setReady(true)} why="We'll text you when a quote comes in. No password needed." /> : (
         <form className="panel stack" onSubmit={submit}>
           <div className="field">
             <label htmlFor="category">Kind of work</label>
-            <select id="category" name="category" required defaultValue="">
+            <select id="category" name="category" required defaultValue={categories.some((c) => c.handle === start?.category) ? start?.category : ""}>
               <option value="" disabled>Choose one</option>
               {categories.map((c) => <option key={c.handle} value={c.handle}>{c.name}</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="item_type">What do you need made?</label>
-            <input id="item_type" name="item_type" required maxLength={120} placeholder="Sliding gate for a driveway" />
+            <input id="item_type" name="item_type" defaultValue={start?.name} required maxLength={120} placeholder="Sliding gate for a driveway" />
           </div>
           <div className="field">
             <label htmlFor="description">Describe it</label>
-            <textarea id="description" name="description" required maxLength={3000} aria-describedby="description-hint" />
+            <textarea id="description" name="description" defaultValue={start?.tell} required maxLength={3000} aria-describedby="description-hint" />
             <span id="description-hint" className="hint">The style, how it opens, and whether you need it fitted.</span>
           </div>
           <div className="pair">
@@ -77,6 +84,13 @@ export function QuoteForm({ categories, signedIn }: { categories: { handle: stri
           <button className="btn wide" disabled={busy}>{busy ? "Sending…" : "Send to workshops"}</button>
         </form>
       )}
+    </div>
+    {start && (
+      <figure className="stick sample-figure">
+        <img src={`/samples/${start.job}.jpg`} alt="" width={800} height={600} />
+        <figcaption className="small muted">Not a real photo. We made this sample with AI. Describe yours, or add photos of one you like.</figcaption>
+      </figure>
+    )}
     </div>
   )
 }

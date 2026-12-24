@@ -5,6 +5,8 @@ const config: NextConfig = {
   // The Docker image needs a self-contained server; everywhere else `next start` runs the normal build.
   ...(process.env.STANDALONE ? { output: "standalone" as const, outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
   poweredByHeader: false,
+  // The rules for this project are in the AGENTS.md at the top of the repository.
+  agentRules: false,
   async headers() {
     return [{
       source: "/:path*",

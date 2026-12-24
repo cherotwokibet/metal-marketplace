@@ -551,6 +551,9 @@ export type Routes = {
                     void: typeof import("../src/api/admin/metal/payments/[id]/void/route");
                 };
             };
+            staff: typeof import("../src/api/admin/metal/staff/route") & {
+                $id: typeof import("../src/api/admin/metal/staff/[id]/route");
+            };
             summary: typeof import("../src/api/admin/metal/summary/route");
             uploads: typeof import("../src/api/admin/metal/uploads/route");
             workshops: typeof import("../src/api/admin/metal/workshops/route") & {
@@ -1087,6 +1090,7 @@ export type Routes = {
                     quote: typeof import("../src/api/vendor/metal/quote-requests/[id]/quote/route");
                 };
             };
+            summary: typeof import("../src/api/vendor/metal/summary/route");
             uploads: typeof import("../src/api/vendor/metal/uploads/route");
         };
     };

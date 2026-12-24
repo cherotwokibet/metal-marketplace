@@ -1,11 +1,12 @@
-import { Card, Columns, Field, Form, kes, Load, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
+import { Card, Columns, Field, Form, kes, Load, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { Tag } from "@medusajs/icons"
 import { Badge, Button, Input, Text } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Item prices and sizes", icon: Tag, rank: 2 }
+export const config: RouteConfig = { label: "Item prices and sizes", icon: Tag, group: "catalogue", rank: 3, permissions: ["metal_prices:view"] }
+export const handle: RouteHandle = { permissions: "metal_prices:view" }
 
 type Mode = "fixed" | "per_sqft" | "per_metre"
 type Offer = {
@@ -19,6 +20,7 @@ type Addable = { variant_id: string; title: string }
 const PER: Record<Mode, string> = { fixed: "each", per_sqft: "per sq ft", per_metre: "per metre" }
 
 function Prices() {
+  const may = useMay()
   const call = useCall()
   const query = useData<{ offers: Offer[]; addable: Addable[] }>("pricing")
   const [editing, setEditing] = useState("")
@@ -37,14 +39,14 @@ function Prices() {
                     <Row><Text weight="plus">{o.title}</Text>{!o.rule && <Badge size="2xsmall" color="orange">No price, hidden from buyers</Badge>}</Row>
                     <Text size="small" className="text-ui-fg-subtle">{o.rule ? `${kes(o.rule.rate)} ${PER[o.rule.mode]}, ${o.rule.lead_time_days} days` : o.sku}</Text>
                   </Stack>
-                  {editing !== o.offer_id && <Button size="small" variant="secondary" onClick={() => setEditing(o.offer_id)}>{o.rule ? "Edit" : "Set a price"}<span className="sr-only"> {o.title}</span></Button>}
+                  {editing !== o.offer_id && may("metal_prices", "edit") && <Button size="small" variant="secondary" onClick={() => setEditing(o.offer_id)}>{o.rule ? "Edit" : "Set a price"}<span className="sr-only"> {o.title}</span></Button>}
                 </Row>
                 {editing === o.offer_id && <PriceForm rule={o.rule} save={(rule) => call(`pricing/${o.offer_id}`, rule)} onDone={() => setEditing("")} />}
               </Stack>
             ))}
           </Stack>
         </Card>
-        {addable.length > 0 && (
+        {addable.length > 0 && may("metal_prices", "edit") && (
           <Card title="Sell another item" note="Can't find yours in the list? Ask marketplace staff to add it.">
             <Stack>
               <Field label="Item">

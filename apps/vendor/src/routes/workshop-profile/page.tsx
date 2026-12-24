@@ -1,11 +1,12 @@
 import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, Stack, uploadPhotos, useAction, useCall, useData, useForm } from "@acme/panel-kit"
 import { BuildingStorefront } from "@medusajs/icons"
 import { Input } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, rank: 3 }
+export const config: RouteConfig = { label: "Workshop details", icon: BuildingStorefront, group: "catalogue", rank: 4, permissions: ["metal_profile:view"] }
+export const handle: RouteHandle = { permissions: "metal_profile:view" }
 
 type Profile = {
   phone: string | null; till_number: string | null; address: string | null; opening_hours: string | null; categories: string[] | null; work_photos: string[] | null
@@ -53,7 +54,7 @@ function DetailsForm({ profile: p, commission }: Data) {
             <Field label="Address"><Input {...f.bind("address")} /></Field>
             <Field label="Opening hours"><Input {...f.bind("hours")} placeholder="Mon to Sat, 8 am to 6 pm" /></Field>
           </Columns>
-          <Field label="Kinds of work you do" hint="With commas: windows, doors, gates, grills, curtain-rods, railings, accessories"><Input {...f.bind("categories")} /></Field>
+          <Field label="Kinds of work you do" hint="With commas: windows, doors, gates, grills, curtain-rods, railings, accessories, structures"><Input {...f.bind("categories")} /></Field>
           <Photos urls={p?.work_photos} />
           <FilePicker label="Add photos of your work" onChange={setFiles} />
         </Form>

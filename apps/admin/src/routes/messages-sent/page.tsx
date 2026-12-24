@@ -1,11 +1,12 @@
 import { Card, dayTime, Load, Row, Stack, useData } from "@acme/panel-kit"
 import { ChatBubbleLeftRight } from "@medusajs/icons"
 import { Button, StatusBadge, Text } from "@medusajs/ui"
-import type { RouteConfig } from "@mercurjs/dashboard-sdk"
+import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
 import { useState } from "react"
 import { withCall } from "../../lib/metal"
 
-export const config: RouteConfig = { label: "Messages sent", icon: ChatBubbleLeftRight, rank: 5 }
+export const config: RouteConfig = { label: "Messages sent", icon: ChatBubbleLeftRight, group: "work", rank: 6, permissions: ["metal_messages:view"] }
+export const handle: RouteHandle = { permissions: "metal_messages:view" }
 
 type Log = { id: string; to: string; channel: "whatsapp" | "sms" | "none"; body: string; status: "sent" | "failed" | "not_configured"; error: string | null; created_at: string }
 const STATE = { sent: ["Sent", "green"], failed: ["Failed", "red"], not_configured: ["Not set up", "orange"] } as const

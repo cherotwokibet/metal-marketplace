@@ -20,44 +20,50 @@ export async function api<T>(path: string, body?: object): Promise<T> {
   return data as T
 }
 
-const KEY = "mm_basket"
-const EMPTY: BasketLine[] = []
-let snapshot: BasketLine[] | null = null
-const listeners = new Set<() => void>()
-
-function read(): BasketLine[] {
-  if (snapshot) return snapshot
-  try {
-    snapshot = JSON.parse(localStorage.getItem(KEY) ?? "[]") as BasketLine[]
-  } catch {
-    snapshot = EMPTY
+/** A list kept in this browser and shared by every part of the page, and by other open tabs. */
+function keptList<T>(key: string) {
+  const empty: T[] = []
+  let snapshot: T[] | null = null
+  const listeners = new Set<() => void>()
+  const read = (): T[] => {
+    if (snapshot) return snapshot
+    try {
+      snapshot = JSON.parse(localStorage.getItem(key) ?? "[]") as T[]
+    } catch {
+      snapshot = empty
+    }
+    return snapshot
   }
-  return snapshot
+  const write = (list: T[]) => {
+    snapshot = list
+    try { localStorage.setItem(key, JSON.stringify(list)) } catch { /* private mode: the list lasts until the tab closes */ }
+    listeners.forEach((l) => l())
+  }
+  const subscribe = (listener: () => void) => {
+    const onStorage = (e: StorageEvent) => { if (e.key === key) { snapshot = null; listener() } }
+    listeners.add(listener)
+    window.addEventListener("storage", onStorage)
+    return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage) }
+  }
+  return { read, write, use: () => useSyncExternalStore(subscribe, read, () => empty) }
 }
 
-export function setBasket(lines: BasketLine[]) {
-  snapshot = lines
-  try { localStorage.setItem(KEY, JSON.stringify(lines)) } catch { /* private mode: the basket lasts until the tab closes */ }
-  listeners.forEach((l) => l())
-}
-
+const basket = keptList<BasketLine>("mm_basket")
+export const useBasket = basket.use
+export const setBasket = basket.write
 export function addToBasket(line: BasketLine) {
   const same = (l: BasketLine) => l.offer_id === line.offer_id && l.width_mm === line.width_mm && l.height_mm === line.height_mm
-  const lines = read()
+  const lines = basket.read()
   setBasket(lines.some(same) ? lines.map((l) => (same(l) ? { ...l, quantity: l.quantity + line.quantity } : l)) : [...lines, line])
 }
 
-export const useBasket = () =>
-  useSyncExternalStore(
-    (listener) => {
-      const onStorage = (e: StorageEvent) => { if (e.key === KEY) { snapshot = null; listener() } }
-      listeners.add(listener)
-      window.addEventListener("storage", onStorage)
-      return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage) }
-    },
-    read,
-    () => EMPTY
-  )
+const saved = keptList<string>("mm_saved")
+/** The offers this visitor marked to look at again. Newest first. */
+export const useSaved = saved.use
+export function toggleSaved(offer_id: string) {
+  const list = saved.read()
+  saved.write(list.includes(offer_id) ? list.filter((x) => x !== offer_id) : [offer_id, ...list].slice(0, 100))
+}
 
 /** Phone photos are several megabytes, so they are shrunk before they use up mobile data. */
 export async function shrinkPhoto(file: File): Promise<{ name: string; data: string }> {

@@ -3,11 +3,12 @@
 ## Before launch
 
 Decisions for the client. The system runs on placeholders until these are set:
-- [ ] Shop name and phone number
+- [ ] Shop name, phone number and WhatsApp number
 - [ ] Delivery areas and fees. The current ones are made up.
 - [ ] Commission rates, now 10% and 7%
 - [ ] Orders to other towns. They are now paid in full before dispatch.
-- [ ] Which workshops join, and their real products, prices and photos
+- [ ] Which workshops join, and their real products, prices and photos. The sample pictures must be replaced.
+- [ ] Who works here and what each person may do. Set it under **Staff and roles**.
 
 Accounts, all in the client's name:
 - [ ] Domain and hosting. [launch.md](launch.md) has the steps.

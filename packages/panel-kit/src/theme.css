@@ -1,0 +1,57 @@
+/* The shop's look on Mercur's panels. It changes the colour and shape settings those panels already read, not their files. */
+@import "@fontsource-variable/archivo/wdth.css";
+
+:root:root {
+  --font-heading: "Archivo Variable", Inter, sans-serif;
+  --button-inverted: #a23a1e; --button-inverted-hover: #7f2b14; --button-inverted-pressed: #652110; --buttons-inverted: 0 0 0 1px #7f2b14; --buttons-inverted-focus: 0 0 0 2px #fff, 0 0 0 4px #15191c;
+  --mk-line: #e1e5e7; --mk-bar: #a23a1e; --mk-track: #f1e4df; --mk-wash: #fbeee9; --mk-wash-ink: #7f2b14; --mk-soft: #f4f5f5;
+  --mk-good: #17693f; --mk-good-wash: #e4f3ea; --mk-warn: #8a4b00; --mk-warn-wash: #fff0d6; --mk-bad: #b3261e; --mk-bad-wash: #fdeae8;
+}
+:root:root:not(.dark) {
+  --bg-subtle: #f6f7f7; --fg-base: #15191c; --fg-subtle: #4c565d; --fg-muted: #6b757c; --fg-interactive: #a23a1e; --border-interactive: #a23a1e; --border-base: #e1e5e7;
+  --elevation-card-rest: 0 0 0 1px #e4e7e9, 0 1px 2px rgb(21 25 28 / .04);
+}
+:root:root.dark {
+  --fg-interactive: #f09a7f; --border-interactive: #f09a7f;
+  --mk-line: #38383d; --mk-bar: #d9694a; --mk-track: #45302a; --mk-wash: #45302a; --mk-wash-ink: #ffc9b8; --mk-soft: #2c2c30;
+  --mk-good: #7fd3a4; --mk-good-wash: #1f3a2c; --mk-warn: #ffcb7a; --mk-warn-wash: #433216; --mk-bad: #ffa59e; --mk-bad-wash: #472321;
+}
+
+#root h1, #root h2, .mk-value { font-family: var(--font-heading); font-stretch: 110%; letter-spacing: -.012em; font-weight: 680; }
+main .shadow-elevation-card-rest.rounded-lg { border-radius: 16px; }
+main .shadow-elevation-card-rest h2 { font-size: 17px; line-height: 24px; }
+main button.txt-compact-small-plus { border-radius: 9px; }
+
+/* Menu: bigger rows, and the page you are on is filled in. */
+aside nav a, aside li > a { border-radius: 10px !important; }
+@media (min-width: 1024px) {
+  aside nav a:not(li li a) { min-height: 38px; }
+}
+aside a[aria-current="page"] { background: var(--mk-wash) !important; color: var(--mk-wash-ink) !important; box-shadow: none !important; font-weight: 600; }
+aside a .rounded-\[4px\].shadow-borders-base { background: none; box-shadow: none; }
+aside a .rounded-\[4px\] > div { width: 18px; height: 18px; } aside a .rounded-\[4px\] svg { width: 18px; height: 18px; }
+
+.mk-grid { display: grid; gap: 16px; min-width: 0; align-items: start; }
+.mk-stats { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 178px), 1fr)); }
+.mk-stat { display: grid; align-content: start; gap: 4px; width: 100%; text-align: left; border-radius: 16px; padding: 18px 18px 16px; font: inherit; }
+button.mk-stat { cursor: pointer; } button.mk-stat:hover { box-shadow: 0 0 0 1px var(--mk-bar); }
+.mk-stat-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; min-height: 36px; }
+.mk-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--mk-soft); color: var(--fg-subtle); }
+.mk-icon.act { background: var(--mk-wash); color: var(--mk-bar); }
+.mk-value { font-size: 28px; line-height: 34px; font-variant-numeric: tabular-nums; } .mk-value.act { color: var(--mk-bar); }
+.mk-value.long { font-size: 23px; }
+@media (min-width: 1100px) { .mk-two { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
+.mk-track { height: 12px; border-radius: 99px; background: var(--mk-track); overflow: hidden; } .mk-track > i { display: block; height: 100%; background: var(--mk-bar); border-radius: 99px; }
+.mk-ref { flex: none; min-width: 52px; text-align: center; border-radius: 9px; padding: 7px 10px; background: var(--mk-soft); font-weight: 650; font-variant-numeric: tabular-nums; font-size: 14px; }
+.mk-tag { flex: none; border-radius: 99px; padding: 3px 11px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--mk-soft); } .mk-tag.warn { background: var(--mk-warn-wash); color: var(--mk-warn); } .mk-tag.bad { background: var(--mk-bad-wash); color: var(--mk-bad); }
+.mk-line { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 24px; text-align: left; font: inherit; } button.mk-line { cursor: pointer; } button.mk-line:hover { background: var(--mk-soft); }
+.mk-list > li + li { border-top: 1px solid var(--mk-line); }
+.mk-line > .grow { flex: 1; min-width: 0; display: grid; } .mk-line .end { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+.mk-stage { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 1.6em; gap: 12px; align-items: center; width: 100%; padding: 7px 24px; font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .mk-stage:hover { background: var(--mk-soft); } .mk-stage b { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mk-stage i { display: block; height: 10px; border-radius: 3px 5px 5px 3px; background: var(--mk-bar); min-width: 3px; }
+.mk-bars { display: flex; align-items: end; gap: 2px; height: 132px; border-bottom: 1px solid var(--mk-line); }
+.mk-bars > span { position: relative; flex: 1; height: 100%; display: flex; align-items: end; justify-content: center; outline: none; } .mk-bars > span > i { width: 100%; max-width: 22px; background: var(--mk-bar); border-radius: 4px 4px 0 0; } .mk-bars > span:is(:hover, :focus-visible) { background: var(--mk-soft); }
+.mk-bars em { display: none; position: absolute; z-index: 2; bottom: calc(100% - 30px); left: 50%; transform: translateX(-50%); background: #15191c; color: #fff; font-style: normal; font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+.mk-bars > span:nth-child(-n+5) em { left: 0; transform: none; } .mk-bars > span:nth-last-child(-n+5) em { left: auto; right: 0; transform: none; } .mk-bars > span:is(:hover, :focus-visible) em { display: block; }
+.mk-axis { display: flex; justify-content: space-between; padding-top: 6px; }
+.mk-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--mk-wash); color: var(--mk-wash-ink); font-weight: 700; font-size: 14px; }

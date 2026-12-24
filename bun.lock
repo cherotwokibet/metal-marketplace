@@ -60,8 +60,7 @@
       "name": "@acme/storefront",
       "version": "0.1.0",
       "dependencies": {
-        "@fontsource/barlow": "^5.2.0",
-        "@fontsource/barlow-semi-condensed": "^5.2.0",
+        "@fontsource-variable/archivo": "^5.3.1",
         "next": "^16.5.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -117,6 +116,9 @@
     "packages/panel-kit": {
       "name": "@acme/panel-kit",
       "version": "0.1.0",
+      "dependencies": {
+        "@fontsource-variable/archivo": "^5.3.1",
+      },
     },
   },
   "overrides": {
@@ -386,9 +388,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
 
-    "@fontsource/barlow": ["@fontsource/barlow@5.3.1", "", {}, "sha512-DCT5hgbBgsoRyDKOyUfEppybRNfS8VNpyUSt6VhHmkqR1ZcFu4Iq+XJmXY+tnBnnRSDuACs0makE/TT04WMoaA=="],
-
-    "@fontsource/barlow-semi-condensed": ["@fontsource/barlow-semi-condensed@5.3.1", "", {}, "sha512-Yhp9eZeIW1jqcDDjxipJgK6PoVu0yk80TJbQQR45NEdJny9A9EanULALvAQoh3IKKk/67HTUDkFVl63QHZh89A=="],
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@5.3.1", "", {}, "sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg=="],
 
     "@graphql-codegen/core": ["@graphql-codegen/core@7.0.0", "", { "dependencies": { "@graphql-codegen/plugin-helpers": "^8.0.0", "@graphql-tools/schema": "^11.0.2", "@graphql-tools/utils": "^13.0.2", "tslib": "^2.8.0" }, "peerDependencies": { "graphql": "^16.0.0 || ^17.0.0" } }, "sha512-Mi+hKy8BLk0qTUDp9FiwADOfP0JJp6kusLCxo5S2Mj0yU5uqP+GvQTaJP/2Wkn0a7aMT2Ehh5KDzlfhwQORZEw=="],
 

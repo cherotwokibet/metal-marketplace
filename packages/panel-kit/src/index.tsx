@@ -26,6 +26,12 @@ export function useCall(): Call {
   return call
 }
 
+export type May = (what: string, right?: "view" | "edit" | "manage") => boolean
+const MayContext = createContext<May>(() => true)
+export const MayProvider = MayContext.Provider
+/** What this person's role covers. The server decides; this only keeps buttons that would be refused off the page. */
+export const useMay = () => useContext(MayContext)
+
 export function useData<T>(path: string) {
   const call = useCall()
   return useQuery({ queryKey: ["metal", path], queryFn: () => call<T>(path), refetchInterval: 60_000 })
@@ -109,6 +115,113 @@ export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
     ))}
   </dl>
 )
+
+/** One number on a home page. It opens the list behind it, and stands out when somebody has to act. */
+export const Stat = ({ label, value, note, icon, to, act, onOpen }: { label: string; value: string | number; note?: string; icon: ReactNode; to?: string; act?: boolean; onOpen: (to: string) => void }) => {
+  const inside = (
+    <>
+      <span className="mk-stat-top"><Text as="span" size="small" className="text-ui-fg-subtle">{label}</Text><span className={act ? "mk-icon act" : "mk-icon"} aria-hidden="true">{icon}</span></span>
+      <span className={`mk-value${act ? " act" : ""}${String(value).length > 9 ? " long" : ""}`}>{value}</span>
+      {note && <Text as="span" size="small" className="text-ui-fg-subtle">{note}</Text>}
+    </>
+  )
+  return to
+    ? <button type="button" onClick={() => onOpen(to)} className="mk-stat bg-ui-bg-base shadow-elevation-card-rest">{inside}</button>
+    : <div className="mk-stat bg-ui-bg-base shadow-elevation-card-rest">{inside}</div>
+}
+
+export const Stats = ({ children }: { children: ReactNode }) => <div className="mk-stats">{children}</div>
+
+/** The wide work column and the narrow one beside it. They stack on a small screen. */
+export const TwoColumns = ({ children }: { children: [ReactNode, ReactNode] }) => <div className="mk-grid mk-two">{children.map((c, i) => <div key={i} className="mk-grid">{c}</div>)}</div>
+
+/** A card whose rows run edge to edge. */
+export function ListCard<T>({ title, note, all, rows, empty, onAll, children }: { title: string; note?: string; all?: string; rows: T[]; empty: string; onAll?: () => void; children: (row: T) => ReactNode }) {
+  return (
+    <Container className="p-0" style={{ overflow: "hidden", paddingBottom: 8 }}>
+      <div style={{ padding: "18px 24px 8px" }}>
+        <Row spread><Heading level="h2">{title}</Heading>{all && onAll && <Button size="small" variant="transparent" className="text-ui-fg-interactive" onClick={onAll}>{all}</Button>}</Row>
+        {note && rows.length > 0 && <Text size="small" className="text-ui-fg-subtle">{note}</Text>}
+      </div>
+      {rows.length ? <ul className="mk-list">{rows.map((r, i) => <li key={i}>{children(r)}</li>)}</ul> : <Text size="small" className="text-ui-fg-subtle" style={{ padding: "4px 24px 14px" }}>{empty}</Text>}
+    </Container>
+  )
+}
+
+/** One row of a list card: a short code or initials, what it is, and a figure or a tag at the end. */
+export function Line({ code, face, title, note, end, onOpen }: { code?: string; face?: string; title: ReactNode; note?: ReactNode; end?: ReactNode; onOpen?: () => void }) {
+  const inside = (
+    <>
+      {code && <span className="mk-ref">{code}</span>}{face && <span className="mk-face" aria-hidden="true">{initials(face)}</span>}
+      <span className="grow"><Text as="span" size="small" weight="plus">{title}</Text>{note && <Text as="span" size="small" className="text-ui-fg-subtle">{note}</Text>}</span>
+      {end && <span className="end">{end}</span>}
+    </>
+  )
+  return onOpen ? <button type="button" className="mk-line" onClick={onOpen}>{inside}</button> : <div className="mk-line">{inside}</div>
+}
+const initials = (name: string) => name.replace(/^Demo /, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("")
+
+/** How long somebody has waited. It turns orange after a day and red after three. */
+export const Waiting = ({ since }: { since: string }) => {
+  const hours = (Date.now() - +new Date(since)) / 3_600_000
+  return <span className={`mk-tag ${hours > 72 ? "bad" : hours > 24 ? "warn" : ""}`}>{hours < 1 ? "Just now" : waited(since)}</span>
+}
+
+export function Progress({ title, note, done, total, doneText, leftText }: { title: string; note: string; done: number; total: number; doneText: string; leftText: string }) {
+  const share = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
+  return (
+    <Container style={{ padding: "18px 24px 20px" }}>
+      <Stack gap={10}>
+        <Row spread><div><Heading level="h2">{title}</Heading><Text size="small" className="text-ui-fg-subtle">{note}</Text></div><span className="mk-value act">{share}%</span></Row>
+        <div className="mk-track" role="img" aria-label={`${title}: ${share}%`}><i style={{ width: `${share}%` }} /></div>
+        <Row spread><Text size="small" weight="plus">{doneText}</Text><Text size="small" className="text-ui-fg-subtle">{leftText}</Text></Row>
+      </Stack>
+    </Container>
+  )
+}
+
+/** How many orders sit at each step. Each step opens its own list. */
+export const Stages = ({ title, counts, onOpen }: { title: string; counts: Partial<Record<Status, number>>; onOpen: (s: Status) => void }) => {
+  const steps = (Object.keys(STATUS) as Status[]).filter((x) => x in counts && x !== "completed" && x !== "cancelled")
+  const most = Math.max(1, ...steps.map((x) => counts[x] ?? 0))
+  return (
+    <Container className="p-0" style={{ overflow: "hidden", paddingBottom: 14 }}>
+      <div style={{ padding: "18px 24px 8px" }}><Heading level="h2">{title}</Heading></div>
+      {steps.map((x) => <button key={x} type="button" className="mk-stage" onClick={() => onOpen(x)}><span>{STATUS[x].name}</span><span>{counts[x] ? <i style={{ width: `${(100 * counts[x]) / most}%` }} /> : null}</span><b>{counts[x] ?? 0}</b></button>)}
+    </Container>
+  )
+}
+
+/** Money or orders for each of the last days, as thin bars. Point at a bar, or tab to it, to read it. */
+export function DayBars({ title, note, days, say }: { title: string; note: string; days: { day: string; value: number }[]; say: (n: number) => string }) {
+  // One or two bars say less than the figures above them.
+  if (days.filter((d) => d.value).length < 3) return null
+  const most = Math.max(1, ...days.map((d) => d.value))
+  const name = (iso: string) => new Intl.DateTimeFormat("en-KE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(iso))
+  return (
+    <Container style={{ padding: "18px 24px" }}>
+      <Stack gap={14}>
+        <div><Heading level="h2">{title}</Heading><Text size="small" className="text-ui-fg-subtle">{note}</Text></div>
+        <div>
+          <div className="mk-bars">{days.map((d) => <span key={d.day} tabIndex={d.value ? 0 : -1} role="img" aria-label={`${name(d.day)}: ${say(d.value)}`}><i style={{ height: `${(100 * d.value) / most}%` }} /><em>{name(d.day)}<br /><strong>{say(d.value)}</strong></em></span>)}</div>
+          <div className="mk-axis"><Text size="xsmall" className="text-ui-fg-subtle">{name(days[0].day)}</Text><Text size="xsmall" className="text-ui-fg-subtle">Today</Text></div>
+        </div>
+      </Stack>
+    </Container>
+  )
+}
+
+export function greeting(name: string | null) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", hour: "numeric", hourCycle: "h23" }).format(new Date()))
+  return `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${name ? `, ${name}` : ""}`
+}
+
+/** "3 hours", for how long somebody has been waiting. */
+export function waited(iso: string) {
+  const hours = (Date.now() - +new Date(iso)) / 3_600_000
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`
+  return hours < 1 ? "less than an hour" : hours < 48 ? say(Math.floor(hours), "hour") : say(Math.floor(hours / 24), "day")
+}
 
 export const Phone = ({ number }: { number: string }) => <a href={`tel:${number}`} className="text-ui-fg-interactive">{number}</a>
 

@@ -11,6 +11,8 @@ A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs
 - `DeskOrder` (module `order-desk`) holds the real status of an order. Every status change goes through `move-order.ts`, and the rules are in `lib/order-status.ts`.
 - Money is whole Kenya shillings, as integers. Prices are always worked out on the server.
 - Commission comes from our own `commission_entry` table. Mercur's commission is set to zero.
+- Who may do what is in `lib/access.ts`. A new `/admin/metal` or `/vendor/metal` route needs a rule there, because a route without one is refused. Hide the matching buttons in the panels with `may(...)`.
+- Sample pictures are made for this project (with AI, from our own descriptions) and labelled as samples. Never copy photos from other fabricators' sites.
 - Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number before a quote is accepted.
 - Put module models in `models/schema.ts`. Medusa skips files named `index.ts` there.
 - Every new rule needs a unit test, and every new route needs a case in `integration-tests/http/pilot.spec.ts`.
