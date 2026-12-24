@@ -4,6 +4,7 @@ import {
   Card, Columns, day, dayTime, Facts, Field, FilePicker, Form, kes, Photos, PickPhotos, Row, Select, Stack, uploadFiles, useAction, useCall, useForm, useMay, whole,
 } from "./index"
 import type { OrderDetail, OrderRow } from "./order"
+import { siteTerms } from "./site"
 
 export type Agreement = "none" | "to_write" | "waiting" | "changes" | "agreed"
 export type JobSheet = {
@@ -84,7 +85,7 @@ function SheetForm({ order: o, latest, onDone }: { order: OrderDetail; latest?: 
   const f = useForm({
     work: latest?.work ?? o.items.map((i) => [`${i.metadata?.pieces ?? i.quantity} × ${i.title}${i.subtitle ? `, ${i.subtitle}` : ""}`, i.metadata?.design_note].filter(Boolean).join("\n")).join("\n\n"),
     materials: latest?.materials ?? each((m) => [m.material, m.gauge].filter(Boolean).join(", ")), finish: latest?.finish ?? each((m) => m.finish),
-    extras: latest?.extras ?? "", ready_by: latest?.ready_by ?? "", price: change > 0 ? "more" : change < 0 ? "less" : "same", amount: change ? String(Math.abs(change)) : "",
+    extras: latest?.extras ?? siteTerms(o.site_jobs), ready_by: latest?.ready_by ?? "", price: change > 0 ? "more" : change < 0 ? "less" : "same", amount: change ? String(Math.abs(change)) : "",
     reason: change ? latest?.price_reason ?? "" : "", deposit: String(latest && latest.status !== "agreed" ? latest.deposit_required : o.deposit_required),
   })
   const v = f.values

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { api, type ApiError } from "@/lib/client"
 import { MAX_QUANTITY } from "@/lib/format"
+import { SITE_WORK } from "@/lib/site-work"
 import { MediaPicker, nothingPicked } from "./media-picker"
 import { SignIn } from "./sign-in"
 
@@ -31,7 +32,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
         buyer_name: text("buyer_name"), category: text("category"), item_type: text("item_type"), description: text("description"),
         width_mm: number("width_mm"), height_mm: number("height_mm"), quantity: number("quantity") ?? 1,
         material: text("material"), finish: text("finish"), site_address: text("site_address"), needed_by: text("needed_by") || null,
-        photos: files.files,
+        photos: files.files, site_work: form.getAll("site_work"),
       })
       router.push(`/quotes/${request.id}?new=1`)
     } catch (e) {
@@ -62,7 +63,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
           <div className="field">
             <label htmlFor="description">Describe it</label>
             <textarea id="description" name="description" defaultValue={start?.tell} required maxLength={3000} aria-describedby="description-hint" />
-            <span id="description-hint" className="hint">The style, how it opens, and whether you need it fitted.</span>
+            <span id="description-hint" className="hint">The style, how it opens, and what it is fixed to.</span>
           </div>
           <div className="pair">
             <div className="field"><label htmlFor="width_mm">Width in mm</label><input id="width_mm" name="width_mm" type="number" min={1} max={50000} inputMode="numeric" /></div>
@@ -78,6 +79,15 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
           </div>
           <div className="field"><label htmlFor="finish">Finish or colour <span className="hint">Optional</span></label><input id="finish" name="finish" maxLength={60} placeholder="Black gloss paint" /></div>
           <MediaPicker onChange={setFiles} label="Pictures and videos of the design you want" hint="A photo of one you like, a sketch, or a video of the place it goes." />
+          <fieldset className="choices">
+            <legend>Work at your place <span className="hint">Optional</span></legend>
+            {(["installation", "removal"] as const).map((k) => (
+              <label key={k} className="choice">
+                <input type="checkbox" name="site_work" value={k} />
+                <span><strong>{SITE_WORK[k].name}</strong><br /><span className="muted">{SITE_WORK[k].about} Workshops add it to their price.</span></span>
+              </label>
+            ))}
+          </fieldset>
           <div className="field"><label htmlFor="site_address">Where is it for?</label><input id="site_address" name="site_address" required maxLength={300} placeholder="Estate or road, and town" /></div>
           <div className="field"><label htmlFor="needed_by">Needed by <span className="hint">Optional</span></label><input id="needed_by" name="needed_by" type="date" min={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())} /></div>
           <div className="field"><label htmlFor="buyer_name">Your name</label><input id="buyer_name" name="buyer_name" autoComplete="name" required maxLength={80} /></div>

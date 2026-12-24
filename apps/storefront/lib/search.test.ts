@@ -96,7 +96,7 @@ describe("beyond the shop", () => {
     expect(run("shade for my car parking").jobs[0]?.job).toBe("carport")
     expect(run("water tank stand").jobs[0].job).toBe("tank-stand")
   })
-  it.each([["my orders", "/orders"], ["track my order", "/orders"], ["refund", "/refunds"], ["delivery to Langas", "/#paying"], ["how do I pay", "/#paying"], ["M-Pesa", "/#paying"], ["fundi near me", "/workshops"]])(
+  it.each([["my orders", "/orders"], ["track my order", "/orders"], ["refund", "/refunds"], ["delivery to Langas", "/#paying"], ["how do I pay", "/#paying"], ["M-Pesa", "/#paying"], ["fundi near me", "/workshops"], ["repair", "/orders"], ["installation", "/orders"]])(
     "%s", (q, href) => expect(run(q).pages.map((p) => p.href)).toEqual([href]))
   it("copes with nothing and with nonsense", () => {
     for (const q of ["", "   ", "???", "x", "((", "0x0", "a".repeat(5000)]) expect(run(q)).toHaveProperty("items")

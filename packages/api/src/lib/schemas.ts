@@ -2,6 +2,7 @@ import { z } from "zod"
 import { STAFF_ROLES } from "./access"
 import { SIZE_CLASSES } from "./delivery"
 import { normalizeKenyanPhone } from "./phone"
+import { SITE_KINDS, WITH_ORDER } from "./site-work"
 
 export const fileBaseUrl = () => process.env.S3_FILE_URL || process.env.FILE_BACKEND_URL || "http://localhost:9000/static"
 
@@ -31,6 +32,7 @@ export const verifyCode = z.object({ phone, code: z.string().regex(/^\d{6}$/, "E
 
 const line = z.object({
   offer_id: text(60), quantity: z.number().int().min(1).max(5000), width_mm: mm.nullish(), height_mm: mm.nullish(),
+  services: z.array(z.enum(WITH_ORDER)).max(WITH_ORDER.length).default([]),
 })
 const basket = <T extends z.ZodType>(of: T) => z.array(of).min(1, "Your basket is empty").max(50)
 const lines = basket(line)
@@ -55,6 +57,7 @@ export const quoteRequest = z.object({
   buyer_name: text(80), category: text(80), item_type: text(120), description: text(3000),
   width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(5000).default(1),
   material: text(60), gauge: optionalText(60), finish: optionalText(60), photos,
+  site_work: z.array(z.enum(["installation", "removal"])).max(2).default([]),
   site_address: text(300), lat, lng, needed_by: z.iso.date().refine((d) => d >= nairobiDay(new Date()), "Choose a date from today on").nullish(),
 })
 export const acceptQuote = z.object({ fulfilment, seen_at: z.iso.datetime() })
@@ -77,7 +80,7 @@ export const staffSheetAnswer = z.object({ ...answer, note: text(1000) })
 
 export const sendQuote = z.object({
   lines: z.array(z.object({
-    kind: z.enum(["material", "labour", "finishing", "transport", "installation", "other"]), label: text(120), amount: kes.min(1),
+    kind: z.enum(["material", "labour", "finishing", "transport", "installation", "removal", "other"]), label: text(120), amount: kes.min(1),
   })).min(1, "Add at least one line").max(20),
   deposit_percent: z.number().int().min(0).max(100).default(50),
   lead_time_days: z.number().int().min(1).max(180),
@@ -95,6 +98,27 @@ export const moveOrder = z.object({
 })
 export const payment = z.object({
   amount: kes.min(1), method: z.enum(["cash", "mpesa_till", "counter"]), mpesa_code: optionalText(20), received_by: text(80),
+})
+
+const dayAhead = z.iso.date().refine((d) => d >= today(), "Choose a date from today on")
+export const siteService = z.object({
+  kind: z.enum(SITE_KINDS), is_active: z.boolean(), note: optionalText(300),
+  rate_s: kes.nullable().default(null), rate_m: kes.nullable().default(null), rate_l: kes.nullable().default(null), rate_xl: kes.nullable().default(null),
+})
+export const askSiteJob = z.object({
+  kind: z.enum(SITE_KINDS), covers: text(1000), files: photos, site_address: text(300), lat, lng, wanted_on: dayAhead.nullish(),
+})
+export const offerSiteJob = z.object({ price: kes, visit_on: dayAhead.nullish(), note: optionalText(500) })
+/** `price` is the one the buyer is looking at, so they can't say yes to another. */
+const siteAnswer = z.discriminatedUnion("answer", [
+  z.object({ answer: z.literal("agreed"), price: kes, note: optionalText(500) }),
+  z.object({ answer: z.literal("cancelled"), note: text(500) }),
+])
+export const answerSiteJob = siteAnswer
+export const staffAnswerSiteJob = siteAnswer.refine((a) => a.note, "Say how the buyer told you")
+export const finishSiteJob = z.object({
+  photos, note: optionalText(500),
+  payment: payment.omit({ amount: true }).nullish(),
 })
 
 const nullableMm = mm.nullable().default(null)

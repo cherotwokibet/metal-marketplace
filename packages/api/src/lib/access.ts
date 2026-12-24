@@ -144,6 +144,8 @@ const ADMIN_RULES: Rule[] = [
   ["GET", /^\/commission$/, "metal_commission", "view"],
   ["POST", /^\/commission$/, "metal_commission", "edit"],
   ["GET", /^\/alerts$/, "metal_messages", "view"],
+  ["GET", /^\/site-jobs$/, "metal_orders", "view"],
+  ["POST", /^\/site-jobs\//, "metal_orders", "edit"],
 ]
 const VENDOR_RULES: Rule[] = [
   ["GET", /^\/summary$/, "metal_orders", "view"],
@@ -160,6 +162,11 @@ const VENDOR_RULES: Rule[] = [
   ["POST", /^\/quote-requests\/[^/]+\/quote$/, "metal_quotes", "manage"],
   ["GET", /^\/pricing$/, "metal_prices", "view"],
   ["POST", /^\/pricing(\/|$)/, "metal_prices", "edit"],
+  ["GET", /^\/site-services$/, "metal_prices", "view"],
+  ["POST", /^\/site-services$/, "metal_prices", "edit"],
+  ["GET", /^\/site-jobs$/, "metal_orders", "view"],
+  ["POST", /^\/site-jobs\/[^/]+\/finish$/, "metal_payments", "edit"],
+  ["POST", /^\/site-jobs\//, "metal_orders", "edit"],
   ["GET", /^\/profile$/, "metal_profile", "view"],
   ["POST", /^\/profile$/, "metal_profile", "edit"],
   ["POST", /^\/uploads(\/video)?$/, "metal_orders", "view"],

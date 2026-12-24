@@ -12,9 +12,11 @@ import { moveOrderWorkflow } from "../workflows/move-order"
 import { placeOrdersWorkflow } from "../workflows/place-orders"
 import { acceptQuoteWorkflow, createQuoteRequestWorkflow, postMessageWorkflow, sendQuoteWorkflow } from "../workflows/quotes"
 import { recordPaymentWorkflow } from "../workflows/record-payment"
+import { answerSiteJobWorkflow, askSiteJobWorkflow, offerSiteJobWorkflow } from "../workflows/site-jobs"
 import { saveWorkshopProfileWorkflow } from "../workflows/workshops"
-import { BUYERS, ORDERS, QUOTE_REQUESTS, SAMPLE_DESIGN, WORK_PHOTOS } from "./demo-data"
+import { BUYERS, ORDERS, QUOTE_REQUESTS, SAMPLE_DESIGN, SAMPLE_SITE_JOBS, WORK_PHOTOS } from "./demo-data"
 import { addSamplePictures } from "./sample-pictures"
+import { addSampleSiteServices } from "./sample-site-services"
 import { CATEGORIES, WORKSHOPS } from "./seed-data"
 
 /** Days from now, as the date a job sheet uses. */
@@ -42,6 +44,22 @@ async function addSampleDesign(container: MedusaContainer) {
   await sendJobSheetWorkflow(container).run({ input: { ...sheet, order_id, sent_by: order.seller_id, ready_by: inDays(days), files } })
 }
 
+/** Installation, repainting and a repair on three sample orders, each at a different step. */
+async function addSampleSiteJobs(container: MedusaContainer) {
+  const { desk, site } = services(container)
+  const [, have] = await site.listAndCountSiteJobs({}, { take: 1 })
+  if (have) return
+  for (const { order, price, in_days, note, agreed, ...ask } of SAMPLE_SITE_JOBS) {
+    const [o] = await desk.listDeskOrders({ placement_key: order })
+    // Someone may have moved the order on by hand in a demo that is already running.
+    if (!o || !["confirmed", "completed"].includes(o.status)) continue
+    const { result: { job_id, order_id } } = await askSiteJobWorkflow(container).run({ input: { ...ask, order_id: o.order_id, customer_id: o.customer_id, files: [] } })
+    if (price === undefined) continue
+    await offerSiteJobWorkflow(container).run({ input: { job_id, order_id, price, visit_on: inDays(in_days!), note } })
+    if (agreed) await answerSiteJobWorkflow(container).run({ input: { job_id, order_id, actor: "buyer", answer: "agreed", price } })
+  }
+}
+
 /** Fills the online demo with photos, buyers, orders at every stage, quotes and reviews. Run after `seed`. */
 export default async function seedDemoOrders({ container }: ExecArgs) {
   if (!demoMode()) throw new Error("Set DEMO_MODE=true. This script is only for the demo.")
@@ -51,11 +69,15 @@ export default async function seedDemoOrders({ container }: ExecArgs) {
     .where({ type: "publishable", title: "Storefront" }).update({ token: DEMO_PUBLISHABLE_KEY })
   // Before the check below, so a demo that is already running gets the new pictures too.
   await addSamplePictures(container)
+  await addSampleSiteServices(container)
   // The first sample workshop does every kind of work, also kinds that were added later.
   const [anchor] = await workshops.listWorkshopProfiles({ is_anchor: true }, { take: 1 })
   if (anchor) await workshops.updateWorkshopProfiles({ id: anchor.id, categories: CATEGORIES.map((c) => c.handle) as never })
 
-  if ((await phones.listBuyers({ phone: BUYERS[0].phone })).length) return addSampleDesign(container)
+  if ((await phones.listBuyers({ phone: BUYERS[0].phone })).length) {
+    await addSampleDesign(container)
+    return addSampleSiteJobs(container)
+  }
 
   const { data: found } = await query.graph({ entity: "seller", fields: ["id", "email"], filters: { email: WORKSHOPS.map((w) => w.email) } })
   const sellers = WORKSHOPS.map((w) => (found as unknown as { id: string; email: string }[]).find((s) => s.email === w.email)!.id)
@@ -159,6 +181,7 @@ export default async function seedDemoOrders({ container }: ExecArgs) {
     }
   }
   await addSampleDesign(container)
+  await addSampleSiteJobs(container)
   const [, paid] = await payments.listAndCountPaymentRecords({}, { take: 1 })
   container.resolve(ContainerRegistrationKeys.LOGGER).info(`Demo ready: ${photos.size} photos, ${ORDERS.length + 1} orders, ${paid} payments`)
 }

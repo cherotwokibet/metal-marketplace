@@ -28,10 +28,12 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     month,
     workshops: ids.map((id) => {
       const mine = entries.filter((e) => e.seller_id === id)
+      // Work at a buyer's place carries its own id, not an order's.
+      const visits = mine.filter((e) => e.order_id.startsWith("sjob_"))
       const cash = inMonth.filter((p) => p.seller_id === id)
       return {
         seller_id: id, name: (data as { id: string; name: string }[]).find((s) => s.id === id)?.name ?? id,
-        orders: mine.length, sales: mine.reduce((n, e) => n + e.base_amount, 0),
+        orders: mine.length - visits.length, site_jobs: visits.length, sales: mine.reduce((n, e) => n + e.base_amount, 0),
         collected: {
           cash: sum(cash.filter((p) => p.method === "cash")), mpesa_till: sum(cash.filter((p) => p.method === "mpesa_till")),
           counter: sum(cash.filter((p) => p.method === "counter")), total: sum(cash),

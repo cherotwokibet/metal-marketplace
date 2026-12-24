@@ -51,7 +51,7 @@ export default async function Items({ searchParams }: Props) {
       {r && (r.jobs.length > 0 || r.pages.length > 0) && (
         <ul className="also">
           {r.jobs.slice(0, 3).map((j) => <li key={j.job}><Link href={`/quote?job=${j.job}`}><img src={`/samples/${j.job}.jpg`} alt="" width={800} height={600} /><span><strong>{j.name}</strong><span className="muted">Made to order. Get prices from workshops.</span></span><Icon name="right" size={20} /></Link></li>)}
-          {r.pages.map((p) => <li key={p.href}><Link href={p.href}><span className="round"><Icon name="right" /></span><span><strong>{p.name}</strong><span className="muted">{p.note}</span></span><Icon name="right" size={20} /></Link></li>)}
+          {r.pages.map((p) => <li key={p.name}><Link href={p.href}><span className="round"><Icon name="right" /></span><span><strong>{p.name}</strong><span className="muted">{p.note}</span></span><Icon name="right" size={20} /></Link></li>)}
         </ul>
       )}
       {/* A search has already said what it wants, so its results come first. */}

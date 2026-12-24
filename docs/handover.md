@@ -5,7 +5,8 @@
 Decisions for the client. The system runs on placeholders until these are set:
 - [ ] Shop name, phone number and WhatsApp number
 - [ ] Delivery areas and fees. The current ones are made up.
-- [ ] Commission rates, now 10% and 7%
+- [ ] Commission rates, now 10% and 7%. Installation, repairs and other paid work use the 7% rate.
+- [ ] What each workshop does at the buyer's place, and its prices. The current ones are made up.
 - [ ] Orders to other towns. They are now paid in full before dispatch.
 - [ ] Which workshops join, and their real products, prices and photos. The sample pictures must be replaced.
 - [ ] Who works here and what each person may do. Set it under **Staff and roles**.
@@ -36,6 +37,8 @@ Checks:
 - Videos are stored as they were sent, up to 40 MB each and 20 a day for each person. They aren't made smaller, so watch the disk space. A phone may write the place into a video, and it stays there.
 - Some iPhone videos (HEVC) don't play in every browser. Ask the buyer to send it again in the phone's "Most compatible" camera format.
 - Messages on an order refresh every 30 seconds, not at once.
+- Installation and repairs are booked for a day, not an hour, and nothing stops a workshop from booking two jobs on one day.
+- A wrong payment on installation or repair work can't be removed in the panel yet.
 - Everything is on one server. If it fails, the marketplace is offline until a new server is set up from the backup.
 - SMS, WhatsApp and R2 have been written to their documentation but not tried with real accounts.
 

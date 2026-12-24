@@ -21,6 +21,7 @@ const priceDraftsStep = createStep("price-order-drafts", async (input: PlaceOrde
   const drafts = await priceBasket(container, {
     lines: input.lines, method: input.fulfilment.method, zone_id: input.fulfilment.zone_id,
   })
+  if (drafts.some((d) => d.jobs?.length) && !input.fulfilment.site_address) throw invalid("Enter the address where the work will be done")
   await assertTrialLimits(container, drafts)
   return new StepResponse({ drafts, phone: buyer.phone })
 })

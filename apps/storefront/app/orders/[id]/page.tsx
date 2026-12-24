@@ -5,6 +5,7 @@ import { JobSheet } from "@/components/job-sheet"
 import { Media } from "@/components/media"
 import { OrderActions } from "@/components/order-actions"
 import { SignIn } from "@/components/sign-in"
+import { SiteWork } from "@/components/site-work"
 import { dayTime, day, kes, paymentMethod, statusText } from "@/lib/format"
 import { getMine, isSignedIn } from "@/lib/server"
 import type { Order, Status } from "@/lib/types"
@@ -77,6 +78,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               </ul>
             </section>
           )}
+          <SiteWork order={o} />
           <Conversation order={o} />
           <OrderActions order={o} />
         </div>
@@ -113,7 +115,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               {contact.lat && contact.lng && <p><a href={`https://www.google.com/maps/search/?api=1&query=${contact.lat},${contact.lng}`}>Open in maps</a></p>}
             </section>
           )}
-          {o.site_address && <section className="panel stack-sm"><h2>Delivering to</h2><p>{o.site_address}</p></section>}
+          {o.site_address && <section className="panel stack-sm"><h2>{o.method === "pickup" ? "Your place" : "Delivering to"}</h2><p>{o.site_address}</p></section>}
           {o.warranty_until && <p className="muted">Workmanship is covered until {day(o.warranty_until)}.</p>}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import type { SiteKind } from "../lib/site-work"
 import type { ZoneInput } from "../workflows/desk-admin"
 
 export const CATEGORIES = [
@@ -36,6 +37,21 @@ export const WORKSHOPS = [
     address: "Sample address, Huruma", lat: 0.5312, lng: 35.2487, categories: ["windows", "grills", "curtain-rods", "gates"],
     description: "Sample workshop for steel windows, grills and rods.",
   },
+]
+
+/** Made-up rates for work at the buyer's place, by workshop. Each real workshop sets its own. */
+export const SITE_SERVICES: { workshop: number; kind: SiteKind; rates: [number | null, number | null, number | null, number | null]; note: string | null }[] = [
+  { workshop: 0, kind: "measuring", rates: [500, null, null, null], note: "One visit in Eldoret." },
+  { workshop: 0, kind: "removal", rates: [200, 500, 1500, null], note: "We leave the old one with you." },
+  { workshop: 0, kind: "installation", rates: [300, 1200, 4500, null], note: "Fixing and touch-up paint. Mason's work isn't included." },
+  { workshop: 0, kind: "repaint", rates: [null, null, null, null], note: "Rust brushed off, primer and two coats." },
+  { workshop: 0, kind: "servicing", rates: [null, null, null, null], note: "Hinges, locks and rollers checked and oiled." },
+  { workshop: 1, kind: "installation", rates: [400, 1500, 5000, null], note: "Welding or bolting in place, and touch-up paint." },
+  { workshop: 1, kind: "removal", rates: [300, 600, 2000, null], note: null },
+  { workshop: 1, kind: "servicing", rates: [null, null, null, null], note: "Gate hinges, rollers and locks." },
+  { workshop: 2, kind: "measuring", rates: [400, null, null, null], note: null },
+  { workshop: 2, kind: "installation", rates: [350, 1300, null, null], note: "Glass isn't included." },
+  { workshop: 2, kind: "repaint", rates: [null, null, null, null], note: "Primer and two coats." },
 ]
 
 type SeedProduct = {

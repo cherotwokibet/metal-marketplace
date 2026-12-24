@@ -4,6 +4,7 @@ import { agreementState } from "./agreement"
 import { allowedMoves, type DeskStatus } from "./order-status"
 import { paidTotal } from "./payments"
 import { services } from "./services"
+import { askable, siteJobs } from "./site-jobs-view"
 
 type Desk = Awaited<ReturnType<ReturnType<typeof services>["desk"]["listDeskOrders"]>>[number]
 
@@ -72,7 +73,7 @@ type Item = {
 export async function orderDetail(container: MedusaContainer, order: Desk, viewer: "buyer" | "workshop" | "admin") {
   const { desk, payments, quotes, workshops } = services(container)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [[row], { data }, events, records, milestones, disputes, [profile], zones, sheets, messages] = await Promise.all([
+  const [[row], { data }, events, records, milestones, disputes, [profile], zones, sheets, messages, jobs] = await Promise.all([
     orderRows(container, [order]),
     query.graph({
       entity: "order",
@@ -87,6 +88,7 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     order.zone_id ? desk.listDeliveryZones({ id: order.zone_id }) : Promise.resolve([]),
     desk.listJobSheets({ order_id: order.order_id }, { order: { version: "DESC" }, take: 100 }),
     desk.listOrderMessages({ order_id: order.order_id }, { order: { created_at: "ASC" }, take: 1000 }),
+    siteJobs(container, { order_id: order.order_id }),
   ])
   const reviews = viewer === "buyer" && order.status === "completed"
     ? (await query.graph({ entity: "order", fields: ["id", "reviews.rating"], filters: { id: order.order_id } })).data as unknown as
@@ -114,6 +116,8 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
       return ready ? { ...m, done_at: ready.created_at } : m
     }),
     disputes,
+    site_jobs: jobs,
+    can_ask: viewer === "buyer" ? await askable(container, order, jobs) : [],
     job_sheets: sheets.map(({ sent_by: _s, answered_by_id: _a, ...s }) => s),
     messages: messages.map(({ id, sender, body, files, created_at }) => ({ id, sender, body, files, created_at })),
     workshop_contact: profile

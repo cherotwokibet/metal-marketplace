@@ -40,6 +40,11 @@ Buyers can add instructions, pictures and videos to each item. The workshop then
 
 If something changes during the work, the workshop sends a new sheet. The old one stands until the buyer agrees to the new one.
 
+## Installation, repairs and other work
+Each workshop chooses what it does at the buyer's place under **Installation and repairs** in its own panel, and sets a price for each item size. An empty price means it names the price after a look. Buyers choose measuring, taking out the old one and installation when they order. After the handover they can ask for a repair, repainting or a check from the order's page.
+
+The buyer pays the workshop after the work, apart from the order. A price that differs from the agreed one always goes back to the buyer. Installation can be finished only after the order is handed over, and the warranty then starts again. When a buyer chooses measuring, the workshop needs an agreed job sheet before it starts.
+
 ## Delivery areas
 Set the fee for small, medium, large and extra large items in each area. Leave a fee empty if it should be agreed on the call. Staff then have to enter it before they can confirm.
 
@@ -51,7 +56,7 @@ Buyers can review a workshop once their order is complete. A review counts only 
 2. Send each workshop its invoice, then press **Mark as invoiced**.
 3. When they pay, press **Mark as paid**. **Download for Excel** gives you the full table.
 
-The rates are 10% on shop items and 7% on custom jobs, taken from the items and not the delivery fee. The client's own shop pays nothing.
+The rates are 10% on shop items and 7% on custom jobs, taken from the items and not the delivery fee. Paid work at the buyer's place counts at the workshop's custom job rate. The client's own shop pays nothing.
 
 ## Buyers who refuse deliveries
 An order shows how many times its buyer missed or refused a delivery. Ask for a deposit, or open the order and press **Block this buyer**.

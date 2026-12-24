@@ -24,10 +24,12 @@ medusaIntegrationTestRunner({
       expect(orders.map((o: { status: string }) => o.status).sort()).toEqual(["completed", "out_for_delivery", "placed"])
 
       // One order shows a design being talked over, once, with a job sheet that waits for its buyer.
-      const { desk } = services(getContainer())
+      const { desk, site } = services(getContainer())
       const waiting = await desk.listJobSheets({ status: "sent" })
       expect(waiting).toHaveLength(1)
       expect(await desk.listOrderMessages({ order_id: waiting[0].order_id })).toHaveLength(4)
+      // Three orders show work at the buyer's place, each at its own step.
+      expect((await site.listSiteJobs({})).map((j) => j.status).sort()).toEqual(["agreed", "asked", "offered"])
       const { data: { workshops } } = await api.get("/store/metal/workshops", { headers })
       expect(workshops.filter((w: { rating: unknown }) => w.rating)).toHaveLength(2)
     })

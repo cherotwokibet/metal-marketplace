@@ -101,6 +101,7 @@ module.exports = withMercur({
     ...redisModules,
     { resolve: './src/modules/size-pricing' },
     { resolve: './src/modules/quotes' },
+    { resolve: './src/modules/site-work' },
     { resolve: './src/modules/payment-records' },
     { resolve: './src/modules/order-desk' },
     { resolve: './src/modules/phone-auth' },

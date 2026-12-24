@@ -16,6 +16,8 @@ export const QuoteRequest = model.define("quote_request", {
   gauge: model.text().nullable(),
   finish: model.text().nullable(),
   photos: model.json().nullable(),
+  /** Kinds of work at the buyer's place to price in the quote, such as installation. */
+  site_work: model.json().nullable(),
   site_address: model.text(),
   lat: model.float().nullable(),
   lng: model.float().nullable(),

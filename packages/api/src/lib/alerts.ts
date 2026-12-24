@@ -13,6 +13,9 @@ type OrderInfo = {
   address: string | null; rider_name: string | null; rider_phone: string | null; cancel_reason: string | null; to_agree: boolean; link: string
 }
 
+/** Work at the buyer's place. `day` is ready to read, such as "Tue 6 Jan". */
+type SiteInfo = { display_no: number; workshop: string; what: string; price: number; day: string | null; reason: string | null; link: string }
+
 export const alerts = {
   order_placed: (o: OrderInfo): Alert => ({
     name: "order_placed", params: [String(o.display_no), kes(o.total)],
@@ -56,6 +59,30 @@ export const alerts = {
   progress_posted: (step: string, o: OrderInfo): Alert => ({
     name: "progress_posted", params: [String(o.display_no), step],
     text: `New photos for order #${o.display_no}: ${step}. ${o.link}`,
+  }),
+  site_offer: (j: SiteInfo): Alert => ({
+    name: "site_offer", params: [j.workshop, j.what, kes(j.price), String(j.display_no)],
+    text: `${j.workshop} can do this for order #${j.display_no}: ${j.what}, ${kes(j.price)}${j.day ? `, on ${j.day}` : ""}. Say yes or no: ${j.link}`,
+  }),
+  site_booked: (j: SiteInfo): Alert => ({
+    name: "site_booked", params: [j.workshop, j.what, j.day ?? "a day you agree", String(j.display_no)],
+    text: `${j.workshop} is booked for order #${j.display_no}: ${j.what}, ${j.day ? `on ${j.day}` : "on a day you agree"}. ${j.price ? `You pay ${kes(j.price)} when it's done.` : "Nothing extra to pay."} ${j.link}`,
+  }),
+  site_done: (j: SiteInfo): Alert => ({
+    name: "site_done", params: [j.workshop, j.what, String(j.display_no)],
+    text: `${j.workshop} says this is done for order #${j.display_no}: ${j.what}${j.price ? `, ${kes(j.price)} paid` : ""}. Is something wrong? Tell us: ${j.link}`,
+  }),
+  site_cancelled: (j: SiteInfo): Alert => ({
+    name: "site_cancelled", params: [j.what, String(j.display_no), j.reason ?? ""],
+    text: `Cancelled for order #${j.display_no}: ${j.what}. ${j.reason ?? ""}`.trim(),
+  }),
+  workshop_site_asked: (j: SiteInfo): Alert => ({
+    name: "workshop_site_asked", params: [j.what, String(j.display_no)],
+    text: `The buyer of order #${j.display_no} asks for: ${j.what}. Send your price and a day: ${j.link}`,
+  }),
+  workshop_site_agreed: (j: SiteInfo): Alert => ({
+    name: "workshop_site_agreed", params: [j.what, String(j.display_no)],
+    text: `The buyer said yes for order #${j.display_no}: ${j.what}, ${kes(j.price)}${j.day ? `, on ${j.day}` : ". Set a day"}. ${j.link}`,
   }),
   workshop_new_request: (item: string, link: string): Alert => ({
     name: "workshop_new_request", params: [item],

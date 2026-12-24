@@ -5,6 +5,7 @@ import {
   type Status, uploadFiles, useAction, useCall, useForm, useMay, whole,
 } from "./index"
 
+import { type SiteJob, SiteJobsCard } from "./site"
 import { type Agreement, AgreementBadge, type JobSheet, JobSheetCard, Messages, type OrderMessage, startBlocked } from "./job"
 
 export type OrderRow = {
@@ -18,6 +19,7 @@ export type OrderDetail = OrderRow & {
   code: string | null; site_address: string | null; zone_name: string | null; buyer_note: string | null; cancel_reason: string | null
   lat: number | null; lng: number | null; rider_name: string | null; rider_phone: string | null; proof_photo_url: string | null
   items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number; metadata: ItemFacts | null }[]
+  site_jobs: SiteJob[]; warranty_until: string | null
   job_sheets: JobSheet[]; messages: OrderMessage[]
   events: { to_status: Status; actor: string; note: string | null; created_at: string }[]
   payments: { id: string; amount: number; method: string; mpesa_code: string | null; received_by: string; received_at: string; voided_at: string | null }[]
@@ -124,6 +126,7 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
       )}
       {children}
       <JobSheetCard order={o} role={role} />
+      <SiteJobsCard order={o} role={role} />
       <Messages order={o} role={role} />
       {role === "vendor" && may("metal_orders", "edit") && o.milestones.length > 0 && <Milestones order={o} />}
       <Payments order={o} role={role} open={may("metal_payments", "edit") && !finished && o.status !== "placed" && o.due > 0} />
@@ -169,7 +172,7 @@ function Moves({ order: o, moves, role }: { order: OrderDetail; moves: Status[];
   if (!to) {
     return (
       <Stack>
-        {o.status === "placed" && <Text>Call {o.buyer_name} on <Phone number={o.buyer_phone} />. Read back each size, the address and the total before you confirm.</Text>}
+        {o.status === "placed" && <Text>Call {o.buyer_name} on <Phone number={o.buyer_phone} />. Read back each size, the address and the total{o.site_jobs.length > 0 && ", and the work at their place with its price,"} before you confirm.</Text>}
         <Row>
           {moves.map((s) => (
             <Button key={s} size="small" variant={s === "cancelled" ? "danger" : s === "delivery_failed" ? "secondary" : "primary"} isLoading={act.isPending}

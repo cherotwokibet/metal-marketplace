@@ -1,3 +1,4 @@
+import type { SiteKind } from "../lib/site-work"
 import type { QuoteLine } from "../workflows/quotes"
 
 /** Product handle to file name in the shop's `public/samples` folder. We made these pictures on a computer. */
@@ -75,10 +76,17 @@ export const SAMPLE_DESIGN: {
   sheet: {
     work: "Double swing gate, 3,600 x 2,100 mm. A sunflower in each leaf and sheet on the bottom half. A small door, 900 mm wide, in the left leaf.",
     materials: "40 x 40 mm square tube, 16 gauge. Sheet, 18 gauge.", finish: "Red oxide primer and two coats of black gloss",
-    extras: "We fit the gate. The posts and the concrete are not included.",
+    extras: "Installation: KES 5,000, paid after the work. The posts and the concrete are not included.",
     days: 14, price_change: 4500, price_reason: "Two sunflowers and the small door", deposit_required: 20_000,
   },
 }
+
+/** Work at the buyer's place, by position in ORDERS. The last one waits for the workshop, the middle one for the buyer. */
+export const SAMPLE_SITE_JOBS: { order: string; kind: SiteKind; covers: string; site_address: string; price?: number; in_days?: number; note?: string; agreed?: true }[] = [
+  { order: "demo-6", kind: "installation", covers: "Hang the gate on the new posts", site_address: "Langas, plot 14", price: 5000, in_days: 16, note: "Two people, in the morning. Please have power on site.", agreed: true },
+  { order: "demo-2", kind: "repaint", covers: "Black gloss on all three windows, to match the grills", site_address: "West Indies, second floor", price: 3600, in_days: 5, note: "Primer and two coats. It takes one day." },
+  { order: "demo-0", kind: "repair", covers: "One grill came loose from the wall on the left side", site_address: "Kapsoya, near the primary school" },
+]
 
 type SampleQuote = { workshop: number; lines: QuoteLine[]; days: number; message?: string }
 export const QUOTE_REQUESTS: {
