@@ -539,6 +539,9 @@ export type Routes = {
                     resolve: typeof import("../src/api/admin/metal/disputes/[id]/resolve/route");
                 };
             };
+            itemMedia: typeof import("../src/api/admin/metal/item-media/route") & {
+                $productId: typeof import("../src/api/admin/metal/item-media/[product_id]/route");
+            };
             orders: typeof import("../src/api/admin/metal/orders/route") & {
                 $id: typeof import("../src/api/admin/metal/orders/[id]/route") & {
                     jobSheet: typeof import("../src/api/admin/metal/orders/[id]/job-sheet/route");
@@ -1091,7 +1094,9 @@ export type Routes = {
                 };
             };
             pricing: typeof import("../src/api/vendor/metal/pricing/route") & {
-                $offerId: typeof import("../src/api/vendor/metal/pricing/[offer_id]/route");
+                $offerId: typeof import("../src/api/vendor/metal/pricing/[offer_id]/route") & {
+                    media: typeof import("../src/api/vendor/metal/pricing/[offer_id]/media/route");
+                };
             };
             profile: typeof import("../src/api/vendor/metal/profile/route");
             quoteRequests: typeof import("../src/api/vendor/metal/quote-requests/route") & {

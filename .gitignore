@@ -45,3 +45,6 @@ yarn-error.log*
 
 # Server settings with passwords
 deploy/backup.env
+
+# Redis writes this where it is started
+dump.rdb
