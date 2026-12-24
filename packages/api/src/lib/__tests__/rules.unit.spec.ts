@@ -1,6 +1,6 @@
 import type { ZodType } from "zod"
 import { plainIssue } from "../errors"
-import { offerPricing, priceRequest, quoteRequest } from "../schemas"
+import { offerPricing, orderMessage, priceRequest, quoteRequest } from "../schemas"
 import { sameCode, hashCode, sixDigitCode } from "../codes"
 import { commissionAmount, invoiceMonth } from "../commission"
 import { deliveryFee, largestSizeClass } from "../delivery"
@@ -171,6 +171,7 @@ describe("what people read when a form is wrong", () => {
     expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 5001 }] })).toBe("Quantity can't be more than 5000")
     expect(why(priceRequest, { method: "pickup", lines: [{ ...line, width_mm: "x" }] })).toBe("Check the width")
     expect(why(offerPricing, { mode: "fixed", rate: 0, size_class: "S", lead_time_days: 1 })).toBe("Rate: Enter a price above 0")
+    expect(why(orderMessage, { body: " " })).toBe("Write a message or add a picture")
   })
   it("refuses a needed-by date that has passed", () => {
     const request = { buyer_name: "A", category: "gates", item_type: "Gate", description: "x", material: "Steel", site_address: "Langas" }

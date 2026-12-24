@@ -1,7 +1,7 @@
 import { Modules, OrderStatus } from "@medusajs/framework/utils"
 import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, emitEventStep, releaseLockStep } from "@medusajs/medusa/core-flows"
-import { agreementState } from "../lib/agreement"
+import { agreementState, SHEET_STAGES } from "../lib/agreement"
 import { MAX_CODE_ATTEMPTS, sameCode, sixDigitCode } from "../lib/codes"
 import { commissionAmount, invoiceMonth } from "../lib/commission"
 import { invalid, notAllowed, notFound, ruled } from "../lib/errors"
@@ -103,11 +103,14 @@ const moveDeskOrderStep = createStep(
         : {}),
       ...(input.to === "cancelled" ? { cancel_reason: input.note } : {}),
     })
+    // A change nobody answered in time is off. What was agreed before it stands, and is what everyone sees.
+    const unanswered = SHEET_STAGES.includes(input.to) ? [] : sheets.filter((s) => s.status === "sent" || s.status === "changes")
+    if (unanswered.length) await desk.updateJobSheets(unanswered.map((s) => ({ id: s.id, status: "replaced" as const })))
     const event = await desk.createDeskEvents({
       order_id: order.order_id, from_status: order.status, to_status: input.to,
       actor: input.actor, actor_id: input.actor_id, note: input.note ?? null,
     })
-    return new StepResponse({ before: order, order: updated }, { order, event_id: event.id })
+    return new StepResponse({ before: order, order: updated }, { order, event_id: event.id, sheets: unanswered.map((s) => ({ id: s.id, status: s.status })) })
   },
   async (undo, { container }) => {
     if (!undo) return
@@ -115,6 +118,7 @@ const moveDeskOrderStep = createStep(
     const { created_at: _c, updated_at: _u, deleted_at: _d, ...previous } = undo.order
     await desk.updateDeskOrders(previous)
     await desk.deleteDeskEvents([undo.event_id])
+    if (undo.sheets.length) await desk.updateJobSheets(undo.sheets)
   }
 )
 

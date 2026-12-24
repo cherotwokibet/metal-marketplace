@@ -18,9 +18,12 @@ type Issue = { path: PropertyKey[]; message: string; code?: string; minimum?: nu
 
 /** Buyers and workshops read these. Messages we wrote ourselves pass through; the library's own are put in plain words. */
 export function plainIssue(issue: Issue): string {
+  const ours = !/^(Invalid|Too (small|big)|Unrecognized)/.test(issue.message)
+  // A rule about several boxes together has no box of its own to name.
+  if (ours && !issue.path.length) return issue.message
   const field = String(issue.path.filter((p) => typeof p === "string").at(-1) ?? "request").replace(/_/g, " ").replace(/ mm$/, "")
   const name = field[0].toUpperCase() + field.slice(1)
-  if (!/^(Invalid|Too (small|big)|Unrecognized)/.test(issue.message)) return `${name}: ${issue.message}`
+  if (ours) return `${name}: ${issue.message}`
   if (issue.code === "too_small" && issue.origin !== "string") return `${name} can't be less than ${issue.minimum}`
   if (issue.code === "too_big") return issue.origin === "string" ? `${name} is too long` : `${name} can't be more than ${issue.maximum}`
   return `Check the ${field}`

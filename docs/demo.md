@@ -24,6 +24,7 @@ Staff and workshops share one password. It is `SEED_DEMO_PASSWORD` in Vercel, un
 - **New photos and documents disappear.** Files that people upload are lost when the backend stops. Never upload a real identity document.
 - **Small videos only.** The free plan takes files up to 4 MB, so a video can be a few seconds long. On your own server the limit is 40 MB.
 - **The database sleeps.** Supabase pauses a free project after about a week without use. Open the project in Supabase and choose Restore.
+- **Few visitors at once.** The free database takes 15 connections. When many people come together, a new copy of the backend waits up to about 30 seconds for a free one.
 - **No business use.** Vercel's free plan is for personal, non-commercial projects. Move to a paid plan or your own server before you sell anything.
 - **No messages go out.** SMS and WhatsApp alerts show in the staff panel, under Messages sent.
 

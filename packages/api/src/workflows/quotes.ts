@@ -156,6 +156,11 @@ const draftFromQuoteStep = createStep("draft-from-quote", async (input: AcceptQu
   const { method } = input.fulfilment
   if (method !== "pickup" && !input.fulfilment.site_address) throw invalid("Enter the delivery address")
 
+  const jobs = jobsInQuote(quote.lines as unknown as QuoteLine[])
+  if (method === "courier" && jobs.length) {
+    throw invalid("This quote includes work at your place, and workshops can't come to another town yet. Choose delivery around Eldoret, or ask the workshop for a quote without it.")
+  }
+
   const zone = await zoneFor(container, method, input.fulfilment.zone_id)
   const fee = !zone || quote.includes_delivery ? 0 : deliveryFee(zone, quote.size_class)
   const total = quote.total + (fee ?? 0)
@@ -171,7 +176,7 @@ const draftFromQuoteStep = createStep("draft-from-quote", async (input: AcceptQu
     }],
     items_total: quote.total, size_class: quote.size_class, delivery_fee: fee ?? 0, delivery_fee_pending: fee === null,
     deposit_required: Math.min(Math.ceil((quote.total * quote.deposit_percent) / 100), total), warranty_days: quote.warranty_days,
-    jobs: jobsInQuote(quote.lines as unknown as QuoteLine[]),
+    jobs,
   }
   await assertTrialLimits(container, [draft])
   return new StepResponse({ draft, request, quote })

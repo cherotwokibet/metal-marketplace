@@ -48,7 +48,7 @@ const MEANINGS: [string, string][] = [
 const stem = (w: string) => (w.length < 4 ? w : w.replace(/ies$/, "y").replace(/(ss|x|ch|sh)es$/, "$1").replace(/([^s])s$/, "$1"))
 /** Words that say nothing about the item. */
 const STOP = new Set(("a an the for of my your our with and or in on at to from i we me want need looking look find show get some any please buy order sell price cost how much "
-  + "made make size custom new is are do you have something stop near good nice strong modern beautiful quality small big large "
+  + "made make size custom new is are do you have something stop near good nice strong modern beautiful quality small big large kubwa ndogo nzuri "
   + "house home room bedroom kitchen bathroom toilet sitting living office compound "
   + "eldoret kenya langas huruma kapsoya pioneer annex kapseret "
   + "ya wa la za cha vya kwa na nataka natafuta ninataka bei gani ngapi yangu nyumba").split(" ").map((w) => stem(w)))
@@ -70,7 +70,7 @@ const LONGEST = Math.max(...[...PHRASES.keys()].map((p) => p.split(" ").length))
 const MM = { mm: 1, cm: 10, m: 1000, ft: 304.8, in: 25.4 }
 type Unit = keyof typeof MM
 const N = "(\\d+(?:\\.\\d+)?)"
-const U = "(mm|cm|metres?|meters?|mtrs?|mita|m|feet|foot|ft|futi|inch(?:es)?|in|'|\")(?![a-z])"
+const U = "(mm|cm|metres?|meters?|mtrs?|mita|m|feet|foot|ft|futi|inch(?:es)?|in|'|\")(?![a-wyz]|x[a-z])"
 const PAIR = new RegExp(`${N}\\s*(?:${U})?\\s*(?:x|×|\\*|by|kwa)\\s*${N}(?:\\s*${U})?`)
 const SINGLE = new RegExp(`${N}\\s*${U}(?:\\s*(high|tall|height))?`, "g")
 const LIMIT = "(?:under|below|less than|not more than|up to|upto|within|maximum|max|chini ya|budget of|budget)"
@@ -255,13 +255,17 @@ export function search<T extends SearchItem>(items: T[], query: string): Results
   shown.sort((a, b) =>
     (sort === "price" ? cost(a) - cost(b) : sort === "soonest" ? a.item.lead_time_days - b.item.lead_time_days : 0)
     || b.met - a.met || Number(b.sure) - Number(a.sure) || b.total - a.total)
+  const missing = shown.length ? [...new Set(terms.filter((t) => !shown.some((r) => score(r.fields, t))).map((t) => t.said))] : []
+  // "Repair my gate" is about a gate we show, and about a page.
+  const helps = pages.length || !missing.length ? pages : PAGES.filter((p) => missing.some((m) => wordsOf(p.words).includes(m))).map(({ words: _, ...p }) => p)
   const fullJobs = ratedJobs.filter((j) => j.all)
   return {
     ...base,
+    pages: helps,
     items: shown.map(({ item, price }) => ({ item, price })),
     jobs: (fullJobs.length || exact.length ? fullJobs : ratedJobs.filter((j) => j.near)).sort((a, b) => b.met - a.met || b.total - a.total).map((j) => j.job),
     closest: !shown.length ? null : !exact.length ? "words" : !inLimits.length ? "limits" : null,
-    missing: shown.length ? [...new Set(terms.filter((t) => !shown.some((r) => score(r.fields, t))).map((t) => t.said))] : [],
+    missing,
   }
 }
 

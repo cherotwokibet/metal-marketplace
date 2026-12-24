@@ -404,7 +404,13 @@ medusaIntegrationTestRunner({
       expect((await byPhone({})).status).toBe(400)
       expect((await byPhone({ note: "Called the buyer at 10:00" })).order).toMatchObject({ total: 18_000, agreement: "agreed" })
       expect((await mine(buyer, id)).job_sheets.map((s: Any) => s.status)).toEqual(["agreed", "replaced", "replaced"])
+      // A change nobody answers before the item is ready is off, and the agreed sheet is the one everyone sees.
+      await send({ price_change: 5000, price_reason: "Heavier lock" })
+      expect((await mine(buyer, id)).agreement).toBe("waiting")
       await move("vendor", gates, id, { to: "ready_for_pickup" })
+      const left = await mine(buyer, id)
+      expect(left).toMatchObject({ agreement: "agreed", total: 18_000 })
+      expect(left.job_sheets.map((s: Any) => s.status)).toEqual(["replaced", "agreed", "replaced", "replaced"])
       expect((await send({})).message).toMatch("until the item is ready")
       const reduced = await getContainer().resolve(Modules.ORDER).retrieveOrder(id, { select: ["total"] })
       expect(Number(reduced.total)).toBe(18_000)
@@ -432,6 +438,22 @@ medusaIntegrationTestRunner({
         await pay(who, id, due)
         await ok("post", `/vendor/metal/orders/${id}/move`, who, { to: "completed", code })
       }
+
+      it("doesn't send a quote with installation to another town", async () => {
+        const buyer = await signIn("0711000040")
+        const { request } = await ok("post", "/store/metal/me/quote-requests", buyer, {
+          buyer_name: "Far Buyer", category: "gates", item_type: "Gate", description: "Plain gate", material: "Steel", site_address: "Kitale", site_work: ["installation"],
+        })
+        await ok("post", `/vendor/metal/quote-requests/${request.id}/quote`, gates, {
+          lines: [{ kind: "material", label: "Steel", amount: 30_000 }, { kind: "installation", label: "Fitting", amount: 5000 }], lead_time_days: 5, size_class: "L",
+        })
+        const view = (await ok("get", `/store/metal/me/quote-requests/${request.id}`, buyer)).request
+        const quote = view.workshops.find((w: Any) => w.quote).quote
+        const zone_id = zones.find((z) => z.kind === "courier").id
+        const accept = (fulfilment: object) => call("post", `/store/metal/me/quotes/${quote.id}/accept`, buyer, { fulfilment, seen_at: quote.updated_at })
+        expect((await accept({ method: "courier", zone_id, site_address: "Kitale" })).message).toMatch("another town")
+        expect((await accept({ method: "pickup" })).status).toBe(201)
+      })
 
       it("prices installation on the server, keeps it out of the order total, and takes the money when it is done", async () => {
         const buyer = await signIn("0711000031")
