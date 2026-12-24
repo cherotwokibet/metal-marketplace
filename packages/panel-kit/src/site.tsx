@@ -23,10 +23,11 @@ export const visitDay = (iso: string) =>
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())
 
 export const SiteBadge = ({ job: j }: { job: Pick<SiteJob, "status" | "visit_on"> }) => {
-  const [name, color] = ({
+  const names: Record<SiteJob["status"], [string, "orange" | "blue" | "green" | "grey"]> = {
     asked: ["Needs a price", "orange"], offered: ["Buyer to answer", "blue"], agreed: j.visit_on ? ["Booked", "green"] : ["Set a day", "orange"],
     done: ["Done", "grey"], cancelled: ["Cancelled", "grey"],
-  } as const)[j.status]
+  }
+  const [name, color] = names[j.status]
   return <Badge size="2xsmall" color={color}>{name}</Badge>
 }
 const price = (j: SiteJob) => (j.price === null ? "Not set yet" : j.price ? `${kes(j.price)}${["done", "cancelled"].includes(j.status) ? "" : ", paid after the work"}` : j.with_order ? "Included, nothing extra to pay" : "Free")
