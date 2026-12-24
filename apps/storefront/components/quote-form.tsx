@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { api, type ApiError } from "@/lib/client"
+import { MAX_QUANTITY } from "@/lib/format"
 import { MediaPicker, nothingPicked } from "./media-picker"
 import { SignIn } from "./sign-in"
 
@@ -69,7 +70,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
           </div>
           <p className="hint">Leave the size blank if a workshop needs to come and measure.</p>
           <div className="pair">
-            <div className="field"><label htmlFor="quantity">How many?</label><input id="quantity" name="quantity" type="number" min={1} max={1000} defaultValue={1} inputMode="numeric" /></div>
+            <div className="field"><label htmlFor="quantity">How many?</label><input id="quantity" name="quantity" type="number" min={1} max={MAX_QUANTITY} defaultValue={1} inputMode="numeric" /></div>
             <div className="field">
               <label htmlFor="material">Material</label>
               <select id="material" name="material"><option>Mild steel</option><option>Stainless steel</option><option>Aluminium</option><option>Not sure</option></select>

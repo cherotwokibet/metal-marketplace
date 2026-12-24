@@ -30,6 +30,16 @@ New workshops start with a 60-day trial and a limit of KES 100,000 an order. Cha
 ## Add items
 You add each item once under **Products**, with its photos and category, and publish it. Then every workshop that makes it chooses it under **Item prices and sizes** and sets its own price. Items can cost a fixed price, or be priced per square foot or per metre with a smallest charge and size limits. When two workshops sell the same item, buyers see both.
 
+## Pictures and videos of items
+Open **Item pictures and videos**, find the item and press **Change**. An item can have up to 12 pictures and videos. The first picture is the one on the shop's cards. Workshops add photos and videos of their own work under **Item prices and sizes**, and buyers see those first. Sample pictures disappear for a workshop once it has a real one.
+
+The shop can take a minute or two to show a change.
+
+## Designs and job sheets
+Buyers can add instructions, pictures and videos to each item. The workshop then sends a job sheet with the work, materials, date, price and deposit, and can't start until the buyer agrees. A price that both agreed becomes its own line on the order, and commission counts it. Every version is kept, with who answered and when.
+
+If something changes during the work, the workshop sends a new sheet. The old one stands until the buyer agrees to the new one.
+
 ## Delivery areas
 Set the fee for small, medium, large and extra large items in each area. Leave a fee empty if it should be agreed on the call. Staff then have to enter it before they can confirm.
 

@@ -53,7 +53,7 @@ export const dispute = z.object({ reason: text(2000), photos })
 
 export const quoteRequest = z.object({
   buyer_name: text(80), category: text(80), item_type: text(120), description: text(3000),
-  width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(1000).default(1),
+  width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(5000).default(1),
   material: text(60), gauge: optionalText(60), finish: optionalText(60), photos,
   site_address: text(300), lat, lng, needed_by: z.iso.date().refine((d) => d >= nairobiDay(new Date()), "Choose a date from today on").nullish(),
 })

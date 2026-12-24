@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { DEMO_PUBLISHABLE_KEY } from "../../src/lib/demo"
+import { services } from "../../src/lib/services"
 import seed from "../../src/scripts/seed"
 import seedDemo from "../../src/scripts/seed-demo"
 
@@ -21,6 +22,12 @@ medusaIntegrationTestRunner({
       const { data: { token } } = await api.post("/store/metal/phone/verify", { phone, code: dev_code }, { headers })
       const { data: { orders } } = await api.get("/store/metal/me/orders", { headers: { ...headers, authorization: `Bearer ${token}` } })
       expect(orders.map((o: { status: string }) => o.status).sort()).toEqual(["completed", "out_for_delivery", "placed"])
+
+      // One order shows a design being talked over, once, with a job sheet that waits for its buyer.
+      const { desk } = services(getContainer())
+      const waiting = await desk.listJobSheets({ status: "sent" })
+      expect(waiting).toHaveLength(1)
+      expect(await desk.listOrderMessages({ order_id: waiting[0].order_id })).toHaveLength(4)
       const { data: { workshops } } = await api.get("/store/metal/workshops", { headers })
       expect(workshops.filter((w: { rating: unknown }) => w.rating)).toHaveLength(2)
     })

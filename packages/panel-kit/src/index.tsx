@@ -241,7 +241,7 @@ export const isVideo = (url: string) => /\.(mp4|mov|webm)$/i.test(url)
 export const Photos = ({ urls }: { urls: string[] | null | undefined }) =>
   urls?.length ? (
     <Row>{urls.map((u) => isVideo(u)
-      ? <video key={u} src={u} controls playsInline preload="metadata" aria-label="Video" style={{ width: 220, height: 140, background: "#15191c", borderRadius: 6 }} />
+      ? <video key={u} src={`${u}#t=0.1`} controls playsInline preload="metadata" aria-label="Video" style={{ width: 220, height: 140, background: "#15191c", borderRadius: 6 }} />
       : <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Open full size" style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 6 }} /></a>)}</Row>
   ) : null
 

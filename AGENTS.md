@@ -9,6 +9,8 @@ A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs
 - Never edit Mercur or Medusa packages. Add modules, workflows, routes and pages instead.
 - Our own routes are `/store/metal/*`, `/vendor/metal/*` and `/admin/metal/*`. Orders go through our workflow in `packages/api/src/workflows`, not Mercur's cart.
 - `DeskOrder` (module `order-desk`) holds the real status of an order. Every status change goes through `move-order.ts`, and the rules are in `lib/order-status.ts`.
+- An order with a design, and every custom job, needs a job sheet that the buyer agreed to before it can become `preparing`. The rules are in `lib/agreement.ts`. Only `workflows/job-sheets.ts` changes the agreed price.
+- Buyer, workshop and staff share one conversation per order (`OrderMessage`). Uploaded videos go through `storeVideo` in `lib/files.ts`, never through the JSON upload.
 - Money is whole Kenya shillings, as integers. Prices are always worked out on the server.
 - Commission comes from our own `commission_entry` table. Mercur's commission is set to zero.
 - Who may do what is in `lib/access.ts`. A new `/admin/metal` or `/vendor/metal` route needs a rule there, because a route without one is refused. Hide the matching buttons in the panels with `may(...)`.

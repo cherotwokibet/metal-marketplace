@@ -57,6 +57,29 @@ export const ORDERS: SampleOrder[] = [
   { buyer: 1, handle: "double-curtain-rod", quantity: 2, width: 3000, steps: ["cancelled"] },
 ]
 
+/** The double gate above, position 6 in ORDERS, shows how a design is talked over and agreed. */
+export const SAMPLE_DESIGN: {
+  order: string; picture: string; note: string
+  messages: { from: "buyer" | "workshop" | "admin"; body: string }[]
+  sheet: { work: string; materials: string; finish: string; extras: string; days: number; price_change: number; price_reason: string; deposit_required: number }
+} = {
+  order: "demo-6",
+  picture: "double-gate",
+  note: "Like the picture, with a sunflower in the middle of each leaf. Close the bottom half with sheet, so the dog stays in.",
+  messages: [
+    { from: "buyer", body: "Can the small door for people be on the left side?" },
+    { from: "workshop", body: "Yes. We'll cut it into the left leaf, 900 mm wide. How high is the slope at the gate?" },
+    { from: "buyer", body: "About 5 cm from one post to the other." },
+    { from: "admin", body: "Thank you both. Please check the job sheet, and agree there before work starts." },
+  ],
+  sheet: {
+    work: "Double swing gate, 3,600 x 2,100 mm. A sunflower in each leaf and sheet on the bottom half. A small door, 900 mm wide, in the left leaf.",
+    materials: "40 x 40 mm square tube, 16 gauge. Sheet, 18 gauge.", finish: "Red oxide primer and two coats of black gloss",
+    extras: "We fit the gate. The posts and the concrete are not included.",
+    days: 14, price_change: 4500, price_reason: "Two sunflowers and the small door", deposit_required: 20_000,
+  },
+}
+
 type SampleQuote = { workshop: number; lines: QuoteLine[]; days: number; message?: string }
 export const QUOTE_REQUESTS: {
   buyer: number; category: string; item_type: string; description: string; width_mm: number; height_mm: number; quantity: number

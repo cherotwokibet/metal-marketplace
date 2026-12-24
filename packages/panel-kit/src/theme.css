@@ -58,3 +58,9 @@ button.mk-stat { cursor: pointer; } button.mk-stat:hover { box-shadow: 0 0 0 1px
 
 .mk-bubble { display: grid; gap: 4px; justify-self: start; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--mk-soft); } .mk-bubble.mine { justify-self: end; background: var(--mk-warn-wash); }
 .mk-thumbs { display: flex; flex-wrap: wrap; gap: 12px; } .mk-thumbs > li { display: grid; gap: 2px; justify-items: start; }
+
+/* A box nobody has typed in yet isn't wrong. The red edge waits until they have. */
+input:invalid:not(:user-invalid):not(:focus-visible),
+textarea:invalid:not(:user-invalid):not(:focus-visible) {
+  box-shadow: var(--borders-base) !important;
+}

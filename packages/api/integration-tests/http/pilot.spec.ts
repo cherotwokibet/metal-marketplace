@@ -420,6 +420,43 @@ medusaIntegrationTestRunner({
       expect((await mine(buyer, id)).agreement).toBe("to_write")
     })
 
+    it("shows several pictures and videos of an item, the workshop's own first", async () => {
+      const { files } = await ok("post", "/admin/metal/uploads", admin, { files: [{ name: "a.png", data: PNG }, { name: "b.png", data: PNG }] })
+      const { file: clip } = await video("/admin/metal/uploads/video", admin, MP4)
+      const [a, b] = files.map((f: Any) => f.url)
+      const gate = item("double-swing-gate")
+      const now = async (offer_id: string) => (await ok("get", "/store/metal/items", pub)).items.find((i: Any) => i.offer_id === offer_id)
+      const save = (media: string[], h: Headers = admin) => call("post", `/admin/metal/item-media/${gate.product_id}`, h, { media })
+
+      expect((await save([a], pub)).status).toBe(401)
+      expect((await save(["https://evil.example/x.jpg"])).message).toMatch("Upload the picture first")
+      expect((await save(Array(13).fill(a))).message).toMatch("12 pictures and videos")
+      expect((await call("post", "/admin/metal/item-media/none", admin, { media: [] })).status).toBe(404)
+      expect((await save([a, clip.url, b])).status).toBe(200)
+      const listed = (await ok("get", "/admin/metal/item-media", admin)).items.find((i: Any) => i.product_id === gate.product_id)
+      expect(listed.media).toEqual([a, b, clip.url])
+      expect(await now(gate.offer_id)).toMatchObject({ thumbnail: a, images: [a, b], videos: [clip.url] })
+
+      const seller = [gates, windows, anchor].find((h) => h.headers["x-seller-id"] === gate.workshop.id)!
+      const other = [gates, windows, anchor].find((h) => h !== seller)!
+      const { files: [own] } = await ok("post", "/vendor/metal/uploads", seller, { files: [{ name: "own.png", data: PNG }] })
+      const url = `/vendor/metal/pricing/${gate.offer_id}/media`
+      expect((await call("post", url, other, { media: [own.url] })).status).toBe(404)
+      expect((await call("post", url, seller, { media: ["https://evil.example/x.jpg"] })).status).toBe(400)
+      expect((await call("post", url, seller, { media: [own.url] })).status).toBe(200)
+      expect(await now(gate.offer_id)).toMatchObject({ thumbnail: own.url, images: [own.url, a, b], videos: [clip.url] })
+      // Taking one away works too.
+      await ok("post", url, seller, { media: [] })
+      expect((await save([b])).status).toBe(200)
+      expect(await now(gate.offer_id)).toMatchObject({ thumbnail: b, images: [b], videos: [] })
+    })
+
+    it("takes a large quantity, up to a limit", async () => {
+      const price = (quantity: number) => call("post", "/store/metal/price", pub, { lines: [{ offer_id: item("shelf-bracket-pair").offer_id, quantity }], method: "pickup" })
+      expect((await price(5000)).workshops[0].items_total).toBe(2_250_000)
+      expect((await price(5001)).status).toBe(400)
+    })
+
     it("keeps an order from its workshop until staff confirm it, on every route", async () => {
       const buyer = await signIn("0711000020")
       const line = { offer_id: item("window-frame-4x4").offer_id, quantity: 1 }
