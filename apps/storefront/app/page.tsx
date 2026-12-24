@@ -4,15 +4,16 @@ import { Icon, type IconName } from "@/components/icons"
 import { ItemCard } from "@/components/item-card"
 import { ItemRow } from "@/components/item-row"
 import { JobTiles } from "@/components/job-tiles"
-import { PriceCheck } from "@/components/price-check"
+import { SearchBox } from "@/components/search-box"
 import { WorkshopCard } from "@/components/workshop-card"
 import { categoriesOf } from "@/lib/categories"
 import { filterItems } from "@/lib/filters"
 import { fromPrice, kes } from "@/lib/format"
+import { search } from "@/lib/search"
 import { getItems, getWorkshops } from "@/lib/server"
 
 const STEPS: [IconName, string, string][] = [
-  ["ruler", "Type your size", "Pick an item and see the price straight away."],
+  ["search", "Find your item", "Search by name, size or budget. Open it to see the price at your size."],
   ["phone", "We call you", "We check the size, the finish and where it's going. Nothing is cut before that."],
   ["steel", "The workshop makes it", "Follow each step on your order page."],
   ["wallet", "Get it, then pay", "Collect it or have it delivered. Your code proves it reached you."],
@@ -23,6 +24,8 @@ const PAYING: [IconName, string, string][] = [
   ["orders", "Sent to another town", "Pay in full before it goes to the courier."],
   ["quote", "Custom jobs", "Pay a deposit before cutting starts, then the rest at the end."],
 ]
+/** Each shows something different the search can read. One that finds nothing in the shop is left out. */
+const EXAMPLES = ["Window grill 4 x 4 ft", "Gate under 60,000", "Curtain rod 3 m", "Madirisha"]
 /** Gates sell the shop best, so they take the big tile. */
 const LEAD = "gates"
 
@@ -30,6 +33,7 @@ export default async function Home() {
   const [items, workshops] = await Promise.all([getItems(), getWorkshops()])
   const soon = filterItems(items, { sort: "soonest" }).slice(0, 8)
   const sized = items.filter((i) => i.pricing.mode !== "fixed").slice(0, 8)
+  const examples = EXAMPLES.filter((q) => { const r = search(items, q); return r.items.length > 0 && !r.closest })
   const kinds = categoriesOf(items).sort((a, b) => Number(b.handle === LEAD) - Number(a.handle === LEAD)).map((c) => {
     const own = items.filter((i) => i.categories.some((x) => x.handle === c.handle))
     return { ...c, picture: own.find((i) => i.thumbnail)?.thumbnail, from: Math.min(...own.map((i) => fromPrice(i.pricing))) }
@@ -42,16 +46,15 @@ export default async function Home() {
           <img src="/samples/hero.jpg" alt="" width={1920} height={1080} fetchPriority="high" />
         </picture>
         <div className="wrap hero-text">
-          <h1>Gates, windows and grills made to your size</h1>
-          <p>See your price in seconds. A checked workshop in Eldoret makes it, and you pay when you get it.</p>
+          <h1>What do you need made?</h1>
+          <p>Search gates, windows, grills and more. Checked workshops in Eldoret make them to your size.</p>
+          <div className="stack-sm">
+            <SearchBox id="home-q" big />
+            {examples.length > 0 && <ul className="examples" aria-label="Searches to try">{examples.map((q) => <li key={q}><Link href={`/items?q=${encodeURIComponent(q)}`}>{q}</Link></li>)}</ul>}
+          </div>
           <ul className="promises">
             <li><Icon name="shield" size={20} />Checked workshops</li><li><Icon name="phone" size={20} />We call before cutting</li><li><Icon name="wallet" size={20} />Pay on delivery</li>
           </ul>
-        </div>
-        <div className="wrap">
-          {items.length > 0
-            ? <PriceCheck items={[...sized, ...items.filter((i) => i.pricing.mode === "fixed")]} />
-            : <div className="price-check"><Link href="/quote" className="btn">Get quotes for your job</Link></div>}
         </div>
       </section>
 
@@ -90,9 +93,9 @@ export default async function Home() {
         <ul className="shops">{workshops.slice(0, 3).map((w) => <li key={w.id}><WorkshopCard workshop={w} items={items.filter((i) => i.workshop.id === w.id)} /></li>)}</ul>
       </section>}
 
-      <section className="band soft">
+      <section className="band soft" id="paying">
         <div className="wrap stack">
-          <h2>How paying works</h2>
+          <h2>Paying and delivery</h2>
           <ul className="pay">{PAYING.map(([icon, title, text]) => <li key={title}><Icon name={icon} size={28} /><h3>{title}</h3><p className="muted">{text}</p></li>)}</ul>
         </div>
       </section>

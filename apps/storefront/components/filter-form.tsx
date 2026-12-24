@@ -23,7 +23,7 @@ export function FilterForm({ filters: f, materials }: Props) {
       {f.category && <input type="hidden" name="category" value={f.category} />}
       <div className="field">
         <label htmlFor="sort">Sort by</label>
-        <select id="sort" name="sort" defaultValue={f.sort ?? ""}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select id="sort" name="sort" defaultValue={f.sort ?? ""}>{SORTS.map(([v, l]) => <option key={v} value={v}>{!v && f.q ? "Best match" : l}</option>)}</select>
       </div>
       <div className="filter-box">
         <input type="checkbox" id="show-filters" className="sr" />

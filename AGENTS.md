@@ -17,6 +17,8 @@ A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs
 - Sample pictures are made for this project (with AI, from our own descriptions) and labelled as samples. Never copy photos from other fabricators' sites.
 - Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number before a quote is accepted.
 - Mercur's own order and payment routes are closed to workshops and read-only for staff (`lib/access.ts`), because they skip these rules.
+- The shop search is `apps/storefront/lib/search.ts`: plain code with no outside service. When a buyer's word finds nothing, add it to `MEANINGS` with a case in `lib/search.test.ts`.
+- The home page is for finding an item. Sizes, prices and ordering belong on the item's own page.
 - Put module models in `models/schema.ts`. Medusa skips files named `index.ts` there.
 - Every new rule needs a unit test, and every new route needs a case in `integration-tests/http/pilot.spec.ts`.
 - Words that people read are in plain, short English. Don't commit `.env`.

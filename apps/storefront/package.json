@@ -6,6 +6,7 @@
     "dev": "next dev --port 8000",
     "build": "next build",
     "start": "next start --port 8000",
+    "test": "bun test",
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
