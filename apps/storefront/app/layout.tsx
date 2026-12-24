@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { ChatButton } from "@/components/chat-button"
 import { Icon } from "@/components/icons"
 import { BottomNav, CategoryBar, HeaderLinks } from "@/components/nav"
+import { HeaderSearch } from "@/components/search-box"
 import { ServiceWorker } from "@/components/service-worker"
 import { categoriesOf } from "@/lib/categories"
 import { getItems } from "@/lib/server"
@@ -41,11 +42,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <header className="top">
           <div className="wrap">
             <Link href="/" className="brand"><img src="/icon.svg" alt="" width={40} height={40} />{site.name}</Link>
-            <form role="search" action="/items" className="search">
-              <label htmlFor="q" className="sr">Search the shop</label>
-              <input id="q" name="q" type="search" placeholder="Search gates, grills, railings…" />
-              <button aria-label="Search"><Icon name="search" /></button>
-            </form>
+            <HeaderSearch />
             <HeaderLinks />
           </div>
         </header>
