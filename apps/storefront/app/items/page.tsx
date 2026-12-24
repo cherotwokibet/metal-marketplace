@@ -5,6 +5,7 @@ import { FilterForm } from "@/components/filter-form"
 import { ItemCard } from "@/components/item-card"
 import { categoriesOf } from "@/lib/categories"
 import { filterItems, type Filters, materialsOf } from "@/lib/filters"
+import { shortName } from "@/lib/samples"
 import { getItems } from "@/lib/server"
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -32,9 +33,9 @@ export default async function Items({ searchParams }: Props) {
         <h1>{heading}</h1>
         <p className="muted" role="status">{shown.length} {shown.length === 1 ? "item" : "items"} from checked workshops</p>
       </div>
-      <nav aria-label="Kinds" className="cats">
-        <Link href="/items" aria-current={!chosen && !f.q ? "page" : undefined}>All</Link>
-        {categories.map((c) => <Link key={c.handle} href={`/items?category=${c.handle}`} aria-current={c === chosen ? "page" : undefined}><Icon name={kindIcon(c.handle)} size={20} />{c.name}</Link>)}
+      <nav aria-label="Kinds" className="picks">
+        <Link href="/items" aria-current={!chosen && !f.q ? "page" : undefined}><Icon name="shop" />All</Link>
+        {categories.map((c) => <Link key={c.handle} href={`/items?category=${c.handle}`} aria-current={c === chosen ? "page" : undefined}><Icon name={kindIcon(c.handle)} />{shortName(c)}</Link>)}
       </nav>
       <div className="listing">
         <FilterForm key={JSON.stringify(f)} filters={{ ...f, category: chosen?.handle }} materials={materialsOf(items)} />

@@ -93,7 +93,7 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .foot-end { margin-top: 2.5rem; font-size: .9375rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; } .foot-end::before { content: ""; flex: 0 0 100%; border-top: 1px solid #333c42; margin-bottom: 1rem; }
 .to-top { margin-left: auto; color: #fff !important; font-weight: 600; }
 @media (min-width: 48rem) {
-  .top .wrap { grid-template-columns: auto minmax(12rem, 34rem) auto; justify-content: space-between; gap: 2rem; }
+  .top .wrap { grid-template-columns: auto minmax(10rem, 34rem) auto; justify-content: space-between; gap: clamp(.75rem, 2.6vw, 2rem); }
   .search { grid-column: auto; order: 0; }
   .wide-only { display: inline-flex !important; } .tabs { display: none; } main { padding-block: 2rem 5rem; }
   .chat-button { bottom: 1.25rem; }
@@ -143,22 +143,41 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .hero-text h1 { font-size: clamp(2.2rem, 1.3rem + 3.6vw, 4.1rem); line-height: 1.04; letter-spacing: -.03em; font-weight: 780; max-width: 13em; }
 .hero-text > p { font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); max-width: 34em; }
 .promises { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-weight: 600; } .promises li { display: inline-flex; gap: .5rem; align-items: center; }
+@media (max-width: 47.99rem) {
+  .hero picture { height: 26rem; } .hero-text { height: 20rem; } .hero-text h1 { font-size: clamp(1.75rem, 9.4vw, 2.2rem); }
+  .promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; font-size: .875rem; line-height: 1.25; } .promises li { display: grid; gap: .3rem; align-content: start; }
+  /* The Shop button at the bottom opens a page with every kind on it. */
+  .catbar { display: none; }
+}
 .price-check { background: var(--card); border-radius: 20px; box-shadow: var(--float); padding: 1.1rem; display: grid; gap: 1rem; }
-.pc-kinds { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1.1rem; padding: 2px 1.1rem; }
-.pc-kinds button { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .4rem 1rem; border: 1.5px solid var(--line); border-radius: 99px; background: #fff; font: 550 .9375rem var(--body); color: var(--ink); cursor: pointer; }
-.pc-kinds button:hover { border-color: var(--edge); } .pc-kinds [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.pc-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .75rem; align-items: end; } .pc-item, .pc-price, .pc-line .btn { grid-column: 1 / -1; } .pc-unit select { width: 100% !important; }
-.pc-price { display: flex; align-items: baseline; justify-content: space-between; gap: .1rem .6rem; min-height: 2.5rem; } .pc-price .total { color: var(--primer); }
+.cats { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cats a { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1.5px solid var(--line); border-radius: 99px; padding: .4rem 1.05rem; color: var(--ink); text-decoration: none; font-weight: 550; background: var(--card); }
+.cats a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* Every kind is in view at once. A row that scrolls sideways hides the ones past the edge. */
+.picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.picks > * { display: grid; justify-items: center; align-content: center; gap: .3rem; min-height: 4.75rem; padding: .5rem .15rem; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font: 600 .875rem/1.15 var(--body); text-align: center; color: var(--ink); text-decoration: none; cursor: pointer; }
+.picks svg { color: var(--primer); } .picks > :hover { border-color: var(--edge); }
+.picks [aria-pressed=true], .picks [aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; } .picks :is([aria-pressed=true], [aria-current]) svg { color: inherit; }
+@media (max-width: 21.99rem) { .picks { gap: .35rem; } .picks > * { font-size: .8125rem; } }
+.units { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--sheet); } .units label { position: relative; cursor: pointer; }
+.units span { display: grid; place-items: center; min-width: 3.1rem; min-height: 2.75rem; border-radius: 10px; font-weight: 600; color: #3d474e; } .units :checked + span { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgb(21 25 28 / .22); } .units :focus-visible + span { outline: 3px solid var(--ink); }
+.pc-line { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem .75rem; align-items: end; } .pc-item, .pc-unit, .pc-price, .pc-line .btn { grid-column: 1 / -1; } .pc-line .field:nth-last-child(3):nth-child(3) { grid-column: 1 / -1; }
+.pc-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.pc-options button { display: grid; align-content: space-between; gap: .2rem; padding: .7rem .8rem; border: 1.5px solid #c3cace; border-radius: var(--r-sm); background: #fff; font: 400 .9375rem/1.25 var(--body); text-align: left; color: var(--ink); cursor: pointer; } .pc-options span { color: var(--muted); font-size: .875rem; }
+.pc-options [aria-pressed=true] { border-color: var(--primer); background: var(--primer-wash); box-shadow: inset 0 0 0 1px var(--primer); } .pc-options [aria-pressed=true] span { color: var(--ink); }
+.pc-only { max-width: none; font: 700 1.125rem var(--head); } .pc-unit { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.pc-price { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 .75rem; min-height: 4rem; padding-top: .85rem; border-top: 1px solid var(--line); line-height: 1.3; } .pc-price .total { grid-area: 2 / 1; color: var(--primer); white-space: nowrap; } .pc-price .error { grid-column: 1 / -1; }
+.pc-ready { grid-area: 1 / 2; font-size: .9375rem; font-weight: 600; }
 @media (min-width: 48rem) {
   .hero { margin-top: -2rem; }
   .hero picture { height: 36rem; } .hero picture img { object-position: 100% 62%; }
   .hero picture::after { background: linear-gradient(90deg, rgb(14 17 19 / .86) 0%, rgb(14 17 19 / .66) 42%, rgb(14 17 19 / .05) 78%); }
   .hero-text { height: 30rem; gap: 1.35rem; } .hero-text h1 { max-width: 10.5em; }
-  .price-check { padding: 1.5rem; gap: 1.25rem; } .pc-kinds { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  .price-check { padding: 1.5rem; gap: 1.25rem; } .picks { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
-@media (min-width: 62rem) {
-  .pc-line { display: flex; } .pc-line .field { flex: 1 1 6rem; } .pc-line .pc-item { flex: 2 1 14rem; } .pc-line .pc-unit { flex: 0 1 10rem; }
-  .pc-price { flex: 0 0 12rem; display: grid; justify-content: start; gap: 0; padding-left: 1rem; line-height: 1.3; } .pc-line .btn { min-height: 3.25rem; }
+@media (min-width: 70rem) {
+  .pc-line { display: flex; gap: 1rem; } .pc-line .field { flex: 1 1 5rem; } .pc-line .pc-item { flex: 3 1 16rem; } .pc-only { align-self: center; } .pc-options button { min-height: 4.4rem; }
+  .pc-unit { display: grid; gap: .3rem; } .pc-price { flex: 0 0 11rem; grid-template-columns: 1fr; padding-top: 0; border: 0; } .pc-ready { grid-area: 3 / 1; font-weight: 400; font-size: .875rem; color: var(--muted); } .pc-line .btn { min-height: 3.25rem; }
 }
 
 .tile { position: relative; display: block; height: 100%; border-radius: var(--r); overflow: hidden; color: #fff; background: var(--ink); text-decoration: none; isolation: isolate; }
@@ -253,9 +272,6 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
   #buy { grid-template-columns: minmax(0, 1fr); position: relative; }
 }
 
-.cats { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .35rem; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
-.cats a { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; border: 1.5px solid var(--line); border-radius: 99px; padding: .4rem 1.05rem; color: var(--ink); text-decoration: none; font-weight: 550; background: var(--card); }
-.cats a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 .split { display: grid; gap: 1.5rem; }
 @media (min-width: 56rem) { .split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 2rem; } .stick { position: sticky; top: 5rem; } }
