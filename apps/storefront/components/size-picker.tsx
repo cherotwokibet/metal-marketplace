@@ -66,7 +66,7 @@ export function SizePicker({ item, children, start }: Props) {
             <button type="button" aria-pressed={view === "drawing"} onClick={() => setView("drawing")} className="thumb-drawing" aria-label={sized ? "Drawing at your size" : "Drawing"}><Drawing category={category} /></button>
           </div>
         )}
-        {isSample(pictures[0] ?? null) && <p className="small muted">This is not a real photo. We made it on a computer to show the style. Ask to see the workshop's own work when we call.</p>}
+        {isSample(pictures[0] ?? null) && <p className="small muted">This is not a real photo. We made it with AI to show the style. Ask to see the workshop's own work when we call.</p>}
       </div>
       <div className="stack">
         {children}

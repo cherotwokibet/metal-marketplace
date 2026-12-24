@@ -26,7 +26,7 @@ Staff and workshops share one password. It is `SEED_DEMO_PASSWORD` in Vercel, un
 - **No business use.** Vercel's free plan is for personal, non-commercial projects. Move to a paid plan or your own server before you sell anything.
 - **No messages go out.** SMS and WhatsApp alerts show in the staff panel, under Messages sent.
 
-Item pictures were made for this project with AI or drawn by computer, and the shop labels them as samples. The photos on workshop pages come from Wikimedia Commons. The set-up uses a photo only if its licence is open, and shows the author and licence beside it.
+Item pictures were made for this project with AI, and the shop labels them as samples. The photos on workshop pages come from Wikimedia Commons. The set-up uses a photo only if its licence is open, and shows the author and licence beside it.
 
 ## Change the demo
 

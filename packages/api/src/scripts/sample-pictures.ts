@@ -4,7 +4,7 @@ import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { needsSample, SAMPLE_PICTURES, withoutCredit } from "./demo-data"
 
 /**
- * Puts our own computer-made pictures on the sample products. The shop serves the files and marks them as samples.
+ * Puts our own AI-made pictures on the sample products. The shop serves the files and marks them as samples.
  * A picture that somebody uploaded stays.
  */
 export async function addSamplePictures(container: MedusaContainer) {

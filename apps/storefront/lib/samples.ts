@@ -1,4 +1,4 @@
-/** Pictures in `public/samples` were made on a computer. They show the kind of item, not a workshop's own work. */
+/** Pictures in `public/samples` were made with AI. They show the kind of item, not a workshop's own work. */
 export const isSample = (url: string | null) => !!url && url.includes("/samples/")
 
 /** Jobs that are always priced by quote. Each opens the quote form with the first answers filled in. */

@@ -88,7 +88,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
     {start && (
       <figure className="stick sample-figure">
         <img src={`/samples/${start.job}.jpg`} alt="" width={800} height={600} />
-        <figcaption className="small muted">Not a real photo. We made this sample on a computer. Describe yours, or add photos of one you like.</figcaption>
+        <figcaption className="small muted">Not a real photo. We made this sample with AI. Describe yours, or add photos of one you like.</figcaption>
       </figure>
     )}
     </div>

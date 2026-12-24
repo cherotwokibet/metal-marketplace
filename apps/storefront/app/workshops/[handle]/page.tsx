@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons"
 import { ItemCard, RatingText } from "@/components/item-card"
 import { day } from "@/lib/format"
 import { Initials } from "@/components/workshop-card"
-import { WORK_NAMES } from "@/lib/samples"
+import { isSample, WORK_NAMES } from "@/lib/samples"
 import { getItems, getWorkshops } from "@/lib/server"
 
 type Props = { params: Promise<{ handle: string }> }
@@ -23,10 +23,11 @@ export default async function WorkshopPage({ params }: Props) {
   const w = await find(params)
   if (!w) notFound()
   const items = (await getItems()).filter((i) => i.workshop.id === w.id)
+  const cover = w.work_photos[0] ?? items[0]?.thumbnail ?? null
   return (
     <div className="stack-lg">
       <div className="panel stack shop-page">
-        {(w.work_photos[0] ?? items[0]?.thumbnail) && <div className="shop-cover"><img src={w.work_photos[0] ?? items[0].thumbnail!} alt="" /></div>}
+        {cover && <div className="shop-cover"><img src={cover} alt="" />{isSample(cover) && <span className="sample">Sample picture</span>}</div>}
         <div className="shop-title">
           <Initials name={w.name} />
           <div className="stack-sm"><h1>{w.name}</h1><span className="checked"><Icon name="shield" size={18} />Checked and visited by us, {day(w.verified_at)}</span><RatingText rating={w.rating} /></div>

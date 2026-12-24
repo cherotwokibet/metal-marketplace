@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { WORK_NAMES } from "@/lib/samples"
+import { isSample, WORK_NAMES } from "@/lib/samples"
 import type { Item, Workshop } from "@/lib/types"
 import { Icon } from "./icons"
 import { RatingText } from "./item-card"
@@ -13,7 +13,7 @@ export function WorkshopCard({ workshop: w, items }: { workshop: Workshop; items
   const [cover] = [...w.work_photos, ...items.flatMap((i) => i.thumbnail ?? [])]
   return (
     <Link href={`/workshops/${w.handle}`} className="shop-card">
-      <div className="shop-cover">{cover && <img src={cover} alt="" loading="lazy" />}</div>
+      <div className="shop-cover">{cover && <img src={cover} alt="" loading="lazy" />}{isSample(cover ?? null) && <span className="sample">Sample picture</span>}</div>
       <div className="shop-about">
         <Initials name={w.name} />
         <h3>{w.name}</h3>

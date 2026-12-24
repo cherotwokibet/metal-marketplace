@@ -207,8 +207,8 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .shops { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .shops > li { display: grid; }
 .shop-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; color: inherit; text-decoration: none; display: grid; align-content: start; }
-.shop-cover { height: 11rem; background: var(--ink); } .shop-cover img { width: 100%; height: 100%; object-fit: cover; }
-.initials { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; flex: none; border-radius: 14px; background: var(--primer); color: #fff; font: 750 1.2rem var(--head); }
+.shop-cover { position: relative; height: 11rem; background: var(--ink); } .shop-cover img { width: 100%; height: 100%; object-fit: cover; } .shop-cover .sample { left: auto; right: .6rem; }
+.initials { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; flex: none; border-radius: 14px; background: var(--primer); color: #fff; font: 750 1.2rem var(--head); }
 .shop-about { padding: 0 1.25rem 1.35rem; display: grid; gap: .5rem; justify-items: start; } .shop-about .initials { margin-top: -1.75rem; box-shadow: 0 0 0 4px #fff; } .shop-about h3 { font-size: 1.25rem; }
 .checked { display: inline-flex; align-items: center; gap: .35rem; color: var(--good); font-weight: 650; font-size: .9375rem; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; } .chips > span { background: var(--sheet); border-radius: 99px; padding: .2rem .75rem; font-size: .875rem; font-weight: 500; }
