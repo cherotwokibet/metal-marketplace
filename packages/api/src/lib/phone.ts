@@ -8,8 +8,8 @@ export function normalizeKenyanPhone(input: string): string | null {
 export const maskPhone = (phone: string) => `${phone.slice(0, 6)}***${phone.slice(-3)}`
 
 /** Contacts stay hidden until a quote is accepted, so numbers and emails are blanked in chat. */
-export function hideContacts(text: string): string {
+export function hideContacts(text: string, hidden = "[hidden until you accept a quote]"): string {
   return text
-    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[hidden until you accept a quote]")
-    .replace(/(?:\+?254|0)[\s\-.]?[17](?:[\s\-.]?\d){8}/g, "[hidden until you accept a quote]")
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, hidden)
+    .replace(/(?:\+?254|0)[\s\-.]?[17](?:[\s\-.]?\d){8}/g, hidden)
 }

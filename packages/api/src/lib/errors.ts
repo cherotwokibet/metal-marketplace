@@ -14,11 +14,22 @@ export function ruled<T>(fn: () => T): T {
   }
 }
 
+type Issue = { path: PropertyKey[]; message: string; code?: string; minimum?: number | bigint; maximum?: number | bigint; origin?: string }
+
+/** Buyers and workshops read these. Messages we wrote ourselves pass through; the library's own are put in plain words. */
+export function plainIssue(issue: Issue): string {
+  const field = String(issue.path.filter((p) => typeof p === "string").at(-1) ?? "request").replace(/_/g, " ").replace(/ mm$/, "")
+  const name = field[0].toUpperCase() + field.slice(1)
+  if (!/^(Invalid|Too (small|big)|Unrecognized)/.test(issue.message)) return `${name}: ${issue.message}`
+  if (issue.code === "too_small" && issue.origin !== "string") return `${name} can't be less than ${issue.minimum}`
+  if (issue.code === "too_big") return issue.origin === "string" ? `${name} is too long` : `${name} can't be more than ${issue.maximum}`
+  return `Check the ${field}`
+}
+
 export function parse<T>(schema: ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body ?? {})
   if (!result.success) {
-    const issue = result.error.issues[0]
-    throw invalid(`${issue.path.join(".") || "request"}: ${issue.message}`)
+    throw invalid(plainIssue(result.error.issues[0]))
   }
   return result.data
 }

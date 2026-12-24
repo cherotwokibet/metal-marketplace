@@ -34,7 +34,7 @@ export function OrderActions({ order }: { order: Order }) {
   const review = () => send(() => api(`${url}/review`, { rating: stars, note }))
   const cancel = () => send(() => api(`${url}/cancel`, { reason: text }))
   const problem = () => send(async () => api(`${url}/dispute`, { reason: text, photos: files.length ? await uploadPhotos(files) : [] }))
-  const canReport = !["placed", "cancelled"].includes(order.status) && !order.disputes.some((d) => d.status !== "resolved")
+  const canReport = ["ready_for_pickup", "out_for_delivery", "delivery_failed", "completed"].includes(order.status) && !order.disputes.some((d) => d.status !== "resolved")
 
   return (
     <>

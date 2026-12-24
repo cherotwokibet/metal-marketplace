@@ -62,7 +62,7 @@ export type Order = OrderRow & {
 
 export type Quote = {
   id: string; total: number; deposit_percent: number; lead_time_days: number; warranty_days: number; includes_delivery: boolean
-  valid_until: string; notes: string | null; status: "sent" | "accepted" | "declined" | "withdrawn"; size_class: Item["size_class"]
+  valid_until: string; updated_at: string; notes: string | null; status: "sent" | "accepted" | "declined" | "withdrawn"; size_class: Item["size_class"]
   lines: { kind: string; label: string; amount: number }[]
 }
 

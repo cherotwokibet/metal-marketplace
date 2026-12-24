@@ -1,3 +1,6 @@
+import type { ZodType } from "zod"
+import { plainIssue } from "../errors"
+import { offerPricing, priceRequest, quoteRequest } from "../schemas"
 import { sameCode, hashCode, sixDigitCode } from "../codes"
 import { commissionAmount, invoiceMonth } from "../commission"
 import { deliveryFee, largestSizeClass } from "../delivery"
@@ -147,5 +150,21 @@ describe("matching", () => {
   })
   it("prefers near and well rated", () => {
     expect(matchWorkshops(site, [at("far", 1.4, 4), at("near", 0.52, 4), at("poor", 0.52, 1)])).toEqual(["near", "poor", "far"])
+  })
+})
+
+describe("what people read when a form is wrong", () => {
+  const why = (schema: ZodType, body: unknown) => plainIssue(schema.safeParse(body).error!.issues[0])
+  const line = { offer_id: "o", quantity: 1 }
+  it("puts the library's messages in plain words and keeps ours", () => {
+    expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 0 }] })).toBe("Quantity can't be less than 1")
+    expect(why(priceRequest, { method: "pickup", lines: [{ ...line, quantity: 501 }] })).toBe("Quantity can't be more than 500")
+    expect(why(priceRequest, { method: "pickup", lines: [{ ...line, width_mm: "x" }] })).toBe("Check the width")
+    expect(why(offerPricing, { mode: "fixed", rate: 0, size_class: "S", lead_time_days: 1 })).toBe("Rate: Enter a price above 0")
+  })
+  it("refuses a needed-by date that has passed", () => {
+    const request = { buyer_name: "A", category: "gates", item_type: "Gate", description: "x", material: "Steel", site_address: "Langas" }
+    expect(quoteRequest.safeParse({ ...request, needed_by: "2020-01-01" }).success).toBe(false)
+    expect(quoteRequest.safeParse({ ...request, needed_by: "2099-01-01" }).success).toBe(true)
   })
 })

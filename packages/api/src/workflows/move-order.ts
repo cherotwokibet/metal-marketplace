@@ -7,6 +7,7 @@ import { invalid, notAllowed, notFound, ruled } from "../lib/errors"
 import { MetalEvents } from "../lib/events"
 import { assertMove, type Actor, type DeskStatus } from "../lib/order-status"
 import { paidTotal } from "../lib/payments"
+import { normalizeKenyanPhone } from "../lib/phone"
 import { services } from "../lib/services"
 
 export type MoveOrderInput = {
@@ -24,12 +25,14 @@ export type MoveOrderInput = {
   deposit_required?: number
 }
 
+/** Cutting, welding and finishing. The steps around them are about money. */
+const PHOTO_STEPS = [1, 2, 3]
 const DAY = 24 * 60 * 60 * 1000
 
 const moveDeskOrderStep = createStep(
   "move-desk-order",
   async (input: MoveOrderInput, { container }) => {
-    const { desk, payments } = services(container)
+    const { desk, payments, quotes } = services(container)
     const [order] = await desk.listDeskOrders({ order_id: input.order_id })
     if (!order) throw notFound("Order not found")
 
@@ -48,6 +51,20 @@ const moveDeskOrderStep = createStep(
 
     if (input.to === "out_for_delivery" && !(input.rider_name && input.rider_phone)) {
       throw invalid(order.method === "courier" ? "Enter the courier and tracking contact" : "Enter the rider's name and phone")
+    }
+    let rider_phone = input.rider_phone
+    if (input.to === "out_for_delivery" && order.method === "delivery") {
+      // The buyer is sent this number, so it has to work. Courier parcels have a tracking number instead.
+      const normal = normalizeKenyanPhone(input.rider_phone ?? "")
+      if (!normal) throw invalid("Enter the rider's mobile number, like 0712 345 678")
+      rider_phone = normal
+    }
+    // The plan promises buyers progress photos on custom jobs. Staff can still move the order if a workshop is stuck.
+    if (input.actor === "workshop" && order.kind === "custom" && order.status === "preparing") {
+      const [open] = await quotes.listMilestones(
+        { order_id: order.order_id, done_at: null, position: PHOTO_STEPS }, { order: { position: "ASC" }, take: 1 }
+      )
+      if (open) throw notAllowed(`Add the progress photos for "${open.name}" first`)
     }
     if ((input.to === "cancelled" || input.to === "delivery_failed") && !input.note) {
       throw invalid("Say what happened")
@@ -72,7 +89,7 @@ const moveDeskOrderStep = createStep(
       ...(input.to === "confirmed"
         ? { confirmed_by: input.actor_id, confirmed_at: now, confirmation_note: input.note ?? null, delivery_fee_pending: false }
         : {}),
-      ...(input.to === "out_for_delivery" ? { rider_name: input.rider_name, rider_phone: input.rider_phone } : {}),
+      ...(input.to === "out_for_delivery" ? { rider_name: input.rider_name, rider_phone } : {}),
       ...(input.to === "completed"
         ? {
             completed_at: now,

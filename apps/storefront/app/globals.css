@@ -60,6 +60,7 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 .top a { color: var(--ink); text-decoration: none; }
 .brand { font: 750 1.15rem/1.1 var(--head); font-stretch: 112%; letter-spacing: -.015em; display: inline-flex; align-items: center; gap: .65rem; }
 .brand img { border-radius: 10px; }
+@media (max-width: 380px) { .top .brand { font-size: 1rem; gap: .5rem; } }
 .search { display: flex; grid-column: 1 / -1; order: 1; background: var(--sheet); border: 1.5px solid transparent; border-radius: 99px; padding: .25rem; }
 .search:focus-within { border-color: var(--ink); background: #fff; }
 .search input:not([type=radio]):not([type=file]):not([type=checkbox]) { border: 0; background: none; border-radius: 99px; min-height: 2.6rem; padding-inline: 1.1rem; outline: none; }

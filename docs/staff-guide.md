@@ -14,6 +14,7 @@ Open the staff panel, then **Orders to work**. The Swahili version is below. Ask
 - Record every payment at once: the amount, how they paid and who took it.
 - For M-Pesa, type the code from the message.
 - Wrong payment? Press **Remove** beside it, say why, and record it again.
+- Cancelled an order that was already paid? The order shows how much to give back. Once the buyer has the money, a manager or the accounts person presses **Remove** and writes how it was returned.
 
 **3. Hand over**
 - Pickup: the workshop marks it ready. The buyer gets a 6-digit code.
@@ -43,6 +44,7 @@ Open the staff panel, then **Orders to work**. The Swahili version is below. Ask
 - Andika kila malipo papo hapo: kiasi, njia ya malipo na aliyepokea.
 - Kwa M-Pesa, andika nambari ya muamala iliyo kwenye ujumbe.
 - Ukikosea, bonyeza **Remove** kando ya malipo hayo, andika sababu, kisha uyaandike upya.
+- Oda iliyolipiwa ikighairiwa, inaonyesha kiasi cha kumrudishia mnunuzi. Akishapokea pesa, meneja au mhasibu anabonyeza **Remove** na kuandika jinsi zilivyorudishwa.
 
 **3. Kabidhi bidhaa**
 - Kuchukua dukani: karakana inaonyesha kuwa iko tayari. Mnunuzi anapata nambari ya siri ya tarakimu 6.

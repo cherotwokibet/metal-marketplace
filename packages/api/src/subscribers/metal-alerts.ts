@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { alerts, sendAlert, type Alert } from "../lib/alerts"
 import { MetalEvents } from "../lib/events"
 import { orderRows } from "../lib/order-view"
+import { hideContacts } from "../lib/phone"
 import { services } from "../lib/services"
 
 type Payload = {
@@ -36,7 +37,7 @@ async function handle(container: MedusaContainer, event: string, data: Payload) 
     const [request] = await s.quotes.listQuoteRequests({ id: data.request_id })
     const profiles = await s.workshops.listWorkshopProfiles({ seller_id: data.seller_ids })
     for (const p of profiles) {
-      await sendAlert(container, p.phone, alerts.workshop_new_request(request.item_type, `${workshopUrl()}/quote-requests`), request.id)
+      await sendAlert(container, p.phone, alerts.workshop_new_request(hideContacts(request.item_type, "[hidden]"), `${workshopUrl()}/quote-requests`), request.id)
     }
     return
   }

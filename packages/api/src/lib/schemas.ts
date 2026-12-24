@@ -12,6 +12,7 @@ export const photos = z.array(photo).max(8).default([])
 const text = (max: number) => z.string().trim().min(1, "This can't be empty").max(max)
 export const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
 export const kes = z.number().int("Use whole shillings").min(0).max(50_000_000)
+const nairobiDay = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(at)
 const mm = z.number().int().min(1).max(50_000)
 const lat = z.number().min(-5.5).max(5.5).nullish()
 const lng = z.number().min(33).max(42.5).nullish()
@@ -46,9 +47,9 @@ export const quoteRequest = z.object({
   buyer_name: text(80), category: text(80), item_type: text(120), description: text(3000),
   width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(1000).default(1),
   material: text(60), gauge: optionalText(60), finish: optionalText(60), photos,
-  site_address: text(300), lat, lng, needed_by: z.iso.date().nullish(),
+  site_address: text(300), lat, lng, needed_by: z.iso.date().refine((d) => d >= nairobiDay(new Date()), "Choose a date from today on").nullish(),
 })
-export const acceptQuote = z.object({ fulfilment })
+export const acceptQuote = z.object({ fulfilment, seen_at: z.iso.datetime() })
 export const message = z.object({ body: text(2000), seller_id: optionalText(60) })
 
 export const sendQuote = z.object({
@@ -75,7 +76,7 @@ export const payment = z.object({
 
 const nullableMm = mm.nullable().default(null)
 export const offerPricing = z.object({
-  mode: z.enum(["fixed", "per_sqft", "per_metre"]), rate: kes, min_charge: kes.default(0),
+  mode: z.enum(["fixed", "per_sqft", "per_metre"]), rate: kes.min(1, "Enter a price above 0"), min_charge: kes.default(0),
   min_width_mm: nullableMm, max_width_mm: nullableMm, min_height_mm: nullableMm, max_height_mm: nullableMm,
   size_class: z.enum(SIZE_CLASSES), lead_time_days: z.number().int().min(0).max(180),
   material: optionalText(60), gauge: optionalText(60), finish: optionalText(60),

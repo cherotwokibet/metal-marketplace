@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "My orders" }
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const data = await getMine<{ orders: OrderRow[] }>("orders")
-  if (!data) return <div className="narrow"><SignIn why="See your orders, collection codes and progress photos." /></div>
+  if (!data) return <div className="stack narrow"><h1>My orders</h1><SignIn why="See your orders, collection codes and progress photos." /></div>
   const placed = (await searchParams).new
   return (
     <div className="stack narrow">

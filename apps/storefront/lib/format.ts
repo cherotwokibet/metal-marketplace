@@ -33,12 +33,12 @@ export const statusText: Record<Status, string> = {
 export const paymentMethod: Record<string, string> = { cash: "Cash", mpesa_till: "M-Pesa till", counter: "At the counter" }
 
 /** A quick price while the buyer types. The server works out the real one before anything is ordered. */
-export function estimate(p: Pricing, width: number | null, height: number | null): { price: number } | { problem: string } {
+export function estimate(p: Pricing, width: number | null, height: number | null, size = (mm: number) => `${mm} mm`): { price: number } | { problem: string } {
   if (p.mode === "fixed") return { price: p.rate }
   const check = (name: string, v: number | null, min: number | null, max: number | null) => {
     if (!v) return `Enter the ${name}`
-    if (min && v < min) return `The smallest ${name} is ${min} mm`
-    if (max && v > max) return `The largest ${name} is ${max} mm`
+    if (min && v < min) return `The smallest ${name} is ${size(min)}`
+    if (max && v > max) return `The largest ${name} is ${size(max)}`
     return null
   }
   const wide = check(p.mode === "per_metre" ? "length" : "width", width, p.min_width_mm, p.max_width_mm)

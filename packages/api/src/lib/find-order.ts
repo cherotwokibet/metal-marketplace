@@ -10,3 +10,10 @@ export async function findOrder(
   if (!order) throw notFound("Order not found")
   return order
 }
+
+/** Workshops only learn about an order once staff have confirmed it, also when it was cancelled before that. */
+export async function findWorkshopOrder(container: MedusaContainer, order_id: string, seller_id: string) {
+  const order = await findOrder(container, order_id, { seller_id })
+  if (!order.confirmed_at) throw notFound("Order not found")
+  return order
+}

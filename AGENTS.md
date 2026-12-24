@@ -14,6 +14,7 @@ A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs
 - Who may do what is in `lib/access.ts`. A new `/admin/metal` or `/vendor/metal` route needs a rule there, because a route without one is refused. Hide the matching buttons in the panels with `may(...)`.
 - Sample pictures are made for this project (with AI, from our own descriptions) and labelled as samples. Never copy photos from other fabricators' sites.
 - Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number before a quote is accepted.
+- Mercur's own order and payment routes are closed to workshops and read-only for staff (`lib/access.ts`), because they skip these rules.
 - Put module models in `models/schema.ts`. Medusa skips files named `index.ts` there.
 - Every new rule needs a unit test, and every new route needs a case in `integration-tests/http/pilot.spec.ts`.
 - Words that people read are in plain, short English. Don't commit `.env`.
