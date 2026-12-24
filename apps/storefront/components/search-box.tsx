@@ -43,6 +43,7 @@ function suggest(items: SearchItem[], q: string): Row[] {
 export function SearchBox({ id, big, start = "" }: { id: string; big?: boolean; start?: string }) {
   const router = useRouter()
   const box = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
   const [q, setQ] = useState(start)
   const [items, setItems] = useState<SearchItem[] | null>(null)
   const [open, setOpen] = useState(false)
@@ -54,11 +55,20 @@ export function SearchBox({ id, big, start = "" }: { id: string; big?: boolean; 
   const close = () => { setOpen(false); setActive(-1) }
 
   function focus() {
+    moved.current = false
     setOpen(true)
     if (!items) loadItems().then(setItems).catch(() => { /* the form still works */ })
-    // The keyboard covers half a phone, so the box moves up to leave room for the answers.
-    if (big && window.matchMedia("(max-width: 47.99rem)").matches) box.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
   }
+  // The keyboard covers half a phone. If it leaves no room for the answers, the page moves up once, when they first show.
+  const answered = showing && rows.length > 0
+  useEffect(() => {
+    const seen = window.visualViewport
+    if (!big || !answered || !seen || !box.current || moved.current || !window.matchMedia("(max-width: 47.99rem)").matches) return
+    moved.current = true
+    const { top, bottom } = box.current.getBoundingClientRect()
+    const header = document.querySelector("header")?.offsetHeight ?? 0
+    if (seen.offsetTop + seen.height - bottom < 240 && top > header + 16) window.scrollBy({ top: top - header - 16, behavior: "instant" })
+  }, [big, answered])
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape" && showing) { e.preventDefault(); close(); return }
     const last = rows.length
