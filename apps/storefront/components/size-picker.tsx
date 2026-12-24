@@ -4,12 +4,13 @@ import { type ReactNode, useState } from "react"
 import { addToBasket } from "@/lib/client"
 import { estimate, isVideo, kes } from "@/lib/format"
 import { isSample } from "@/lib/samples"
+import { show } from "@/lib/size"
 import type { Item } from "@/lib/types"
 import { Drawing } from "./drawing"
 import { Icon } from "./icons"
 import { Quantity } from "./quantity"
 import { SaveButton } from "./save-button"
-import { show, UnitPicker, useSize } from "./size-fields"
+import { UnitPicker, useSize } from "./size-fields"
 
 type Props = { item: Item; children: ReactNode; start?: { width: number | null; height: number | null } }
 
@@ -45,7 +46,7 @@ export function SizePicker({ item, children, start }: Props) {
       <label htmlFor={id}>{name}</label>
       <input id={id} inputMode="decimal" value={value} aria-describedby={`${id}-hint`}
         onFocus={() => setView("drawing")}
-        onChange={(e) => { set(e.target.value.replace(",", ".")); setAdded(false) }} />
+        onChange={(e) => { set(e.target.value); setAdded(false) }} />
       <span id={`${id}-hint`} className="hint">{limits(min, max)}</span>
     </div>
   )

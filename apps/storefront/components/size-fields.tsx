@@ -1,14 +1,6 @@
 "use client"
 import { useState } from "react"
-
-const UNITS = { cm: 10, mm: 1, ft: 304.8 } as const
-export type Unit = keyof typeof UNITS
-
-export const toMm = (text: string, unit: Unit) => {
-  const n = Number.parseFloat(text)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * UNITS[unit]) : null
-}
-export const show = (mm: number, unit: Unit) => String(Math.round((mm / UNITS[unit]) * 1000) / 1000)
+import { show, toMm, type Unit } from "@/lib/size"
 
 /** Width and height as the buyer types them, in the unit they like, and as whole millimetres for the price. */
 export function useSize(start?: { width?: number | null; height?: number | null }) {

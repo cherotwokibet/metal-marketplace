@@ -1,5 +1,5 @@
 import type { SizeClass } from "./delivery"
-import type { DeskStatus } from "./order-status"
+import type { DeliveryMethod, DeskStatus } from "./order-status"
 
 /** Work at the buyer's place: with a new order, or later on something that was bought here. */
 export const SITE_KINDS = ["measuring", "removal", "installation", "repair", "repaint", "servicing"] as const
@@ -97,9 +97,10 @@ export const offeredFor = (services: ServiceRates[], size: SizeClass): OfferedSe
     return s ? [{ kind, price: rateFor(s, size), note: s.note }] : []
   })
 
-/** What a buyer can still ask for on an order. A repair is always possible once they have the item. */
-export function askableKinds(status: DeskStatus, services: ServiceRates[], open: string[]): SiteKind[] {
+/** What a buyer can still ask for on an order. A repair is always possible once they have the item. Workshops don't travel to other towns for the rest. */
+export function askableKinds(status: DeskStatus, services: ServiceRates[], open: string[], method: DeliveryMethod = "pickup"): SiteKind[] {
   if (status === "placed" || status === "cancelled") return []
+  if (method === "courier") return status === "completed" && !open.includes("repair") ? ["repair"] : []
   const kinds: readonly SiteKind[] = status === "completed" ? AFTER_ORDER : ["removal", "installation"]
   return kinds.filter((k) => !open.includes(k) && (k === "repair" || services.some((s) => s.kind === k && s.is_active)))
 }

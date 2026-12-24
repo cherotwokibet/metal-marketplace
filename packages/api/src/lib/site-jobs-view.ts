@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import type { DeskStatus } from "./order-status"
+import type { DeliveryMethod, DeskStatus } from "./order-status"
 import { services } from "./services"
 import { askableKinds, OPEN_JOB, type JobStatus } from "./site-work"
 
@@ -18,9 +18,9 @@ export async function siteJobs(container: MedusaContainer, filter: Record<string
 }
 
 /** What this buyer can still ask the workshop to do for the order. */
-export async function askable(container: MedusaContainer, order: { status: string; seller_id: string }, jobs: { kind: string; status: string }[]) {
+export async function askable(container: MedusaContainer, order: { status: string; seller_id: string; method: DeliveryMethod }, jobs: { kind: string; status: string }[]) {
   const offered = await services(container).site.listSiteServices({ seller_id: order.seller_id })
-  return askableKinds(order.status as DeskStatus, offered, jobs.filter((j) => OPEN_JOB.includes(j.status as JobStatus)).map((j) => j.kind))
+  return askableKinds(order.status as DeskStatus, offered, jobs.filter((j) => OPEN_JOB.includes(j.status as JobStatus)).map((j) => j.kind), order.method)
 }
 
 /** The same jobs with their order beside them, for the lists in the panels. Orders nobody has confirmed stay out. */

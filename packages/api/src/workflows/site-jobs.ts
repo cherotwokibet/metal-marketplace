@@ -50,7 +50,7 @@ const askStep = createStep(
     const [offered, open] = await Promise.all([
       site.listSiteServices({ seller_id: order.seller_id }), site.listSiteJobs({ order_id: order.order_id, status: OPEN_JOB }),
     ])
-    if (!askableKinds(order.status as DeskStatus, offered, open.map((j) => j.kind)).includes(input.kind)) {
+    if (!askableKinds(order.status as DeskStatus, offered, open.map((j) => j.kind), order.method).includes(input.kind)) {
       throw notAllowed(open.some((j) => j.kind === input.kind) ? "You have already asked for this. The workshop will answer you." : "You can't ask for this on this order. Call the shop for help.")
     }
     const job = await site.createSiteJobs({ ...input, files: input.files as never, seller_id: order.seller_id, with_order: false, status: "asked" as const, price: null })

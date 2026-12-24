@@ -53,7 +53,7 @@ describe("spelling", () => {
 })
 
 describe("size", () => {
-  it.each([["4x4 ft", 1219, 1219], ["4 by 5", 1219, 1524], ["120 x 90", 1200, 900], ["1200x1500", 1200, 1500], ["1.2m x 1.5m", 1200, 1500], ["4ft x 5ft", 1219, 1524], ["3m", 3000, null], ["6 ft high", null, 1829]])(
+  it.each([["4x4 ft", 1219, 1219], ["4 by 5", 1219, 1524], ["120 x 90", 1200, 900], ["1200x1500", 1200, 1500], ["1.2m x 1.5m", 1200, 1500], ["4ft x 5ft", 1219, 1524], ["4ftx5ft", 1219, 1524], ["120cmx90cm", 1200, 900], ["4'x5'", 1219, 1524], ["48\"x60\"", 1219, 1524], ["3m", 3000, null], ["6 ft high", null, 1829]])(
     "%s", (q, w, h) => expect(run(`window ${q}`).size).toMatchObject({ w, h }))
   it("prices each item at that size", () => {
     const { items: hits } = run("window grill 120 x 120 cm")
@@ -98,6 +98,10 @@ describe("beyond the shop", () => {
   })
   it.each([["my orders", "/orders"], ["track my order", "/orders"], ["refund", "/refunds"], ["delivery to Langas", "/#paying"], ["how do I pay", "/#paying"], ["M-Pesa", "/#paying"], ["fundi near me", "/workshops"], ["repair", "/orders"], ["installation", "/orders"]])(
     "%s", (q, href) => expect(run(q).pages.map((p) => p.href)).toEqual([href]))
+  it("shows the gate and the repairs page for a gate to repair", () => {
+    expect(run("repair gate")).toMatchObject({ pages: [{ href: "/orders" }], items: [{ item: { handle: "double-swing-gate" } }] })
+    expect(run("black gate").pages).toEqual([])
+  })
   it("copes with nothing and with nonsense", () => {
     for (const q of ["", "   ", "???", "x", "((", "0x0", "a".repeat(5000)]) expect(run(q)).toHaveProperty("items")
     expect(found("")).toEqual([])

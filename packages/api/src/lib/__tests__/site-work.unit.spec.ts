@@ -48,6 +48,9 @@ describe("asking later", () => {
   it("always allows a repair once the buyer has the item", () => {
     expect(askableKinds("completed", [], [])).toEqual(["repair"])
     expect(askableKinds("completed", offered, [])).toEqual(["repair", "installation", "servicing"])
+    expect(askableKinds("completed", offered, [], "courier")).toEqual(["repair"])
+    expect(askableKinds("completed", offered, ["repair"], "courier")).toEqual([])
+    expect(askableKinds("preparing", offered, [], "courier")).toEqual([])
   })
   it("allows fitting before that, and nothing on an unconfirmed or cancelled order", () => {
     expect(askableKinds("preparing", offered, [])).toEqual(["installation"])

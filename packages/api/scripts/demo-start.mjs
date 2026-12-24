@@ -45,8 +45,20 @@ const run = (...args) =>
 
 const version = env.VERCEL_GIT_COMMIT_SHA || env.DEMO_VERSION || "local"
 const local = /sslmode=disable|@(localhost|127\.0\.0\.1)[:/]/.test(env.DATABASE_URL)
-const db = new Client({ connectionString: env.DATABASE_URL, ssl: local ? false : { rejectUnauthorized: false } })
-await db.connect()
+// Several copies start together when visitors come at once, and the free database takes only 15 connections. Wait for a free one.
+const connect = async (tries = 15) => {
+  const client = new Client({ connectionString: env.DATABASE_URL, ssl: local ? false : { rejectUnauthorized: false } })
+  try {
+    await client.connect()
+    return client
+  } catch (error) {
+    if (tries <= 1) throw error
+    console.log(`The database isn't free yet: ${error.message}`)
+    await new Promise((resolve) => setTimeout(resolve, 1000 + Math.random() * 1000))
+    return connect(tries - 1)
+  }
+}
+const db = await connect()
 await db.query("create table if not exists demo_setup (version text primary key)")
 const isDone = async () => (await db.query("select 1 from demo_setup where version = $1", [version])).rowCount > 0
 
