@@ -52,10 +52,17 @@ function keptList<T>(key: string) {
 const basket = keptList<BasketLine>("mm_basket")
 export const useBasket = basket.use
 export const setBasket = basket.write
+export const lineKey = (l: BasketLine) => l.id ?? `${l.offer_id}-${l.width_mm}-${l.height_mm}`
+export const hasDesign = (l: BasketLine) => !!l.design_note?.trim() || !!l.held_files?.length
+export const changeLine = (key: string, change: Partial<BasketLine>) => setBasket(basket.read().map((l) => (lineKey(l) === key ? { ...l, ...change } : l)))
+/** Only what sets the price, so typing instructions doesn't ask for it again. */
+export const pricedLine = ({ offer_id, quantity, width_mm, height_mm }: BasketLine) => ({ offer_id, quantity, width_mm, height_mm })
+
+/** The same item in the same size adds up, unless one of them has its own design. */
 export function addToBasket(line: BasketLine) {
-  const same = (l: BasketLine) => l.offer_id === line.offer_id && l.width_mm === line.width_mm && l.height_mm === line.height_mm
+  const same = (l: BasketLine) => !hasDesign(l) && !hasDesign(line) && l.offer_id === line.offer_id && l.width_mm === line.width_mm && l.height_mm === line.height_mm
   const lines = basket.read()
-  setBasket(lines.some(same) ? lines.map((l) => (same(l) ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l)) : [...lines, line])
+  setBasket(lines.some(same) ? lines.map((l) => (same(l) ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l)) : [...lines, { ...line, id: crypto.randomUUID() }])
 }
 
 const saved = keptList<string>("mm_saved")
@@ -85,10 +92,13 @@ export async function uploadPhoto(file: File): Promise<string> {
 /** The online demo runs on a host that refuses bigger requests. The server's own limit is in the API's files.ts. */
 export const MAX_VIDEO_MB = process.env.NEXT_PUBLIC_DEMO === "true" ? 4 : 40
 
+export const TOO_BIG = `This video is over ${MAX_VIDEO_MB} MB. Send a shorter one.`
+export const videoTooBig = (file: File) => file.type.startsWith("video/") && file.size > MAX_VIDEO_MB * 1024 * 1024
+
 /** `fetch` can't say how much has gone up, and a video takes long enough that people need to see it move. */
 export function uploadVideo(file: File, onProgress: (share: number) => void): Promise<string> {
-  const tooBig = new ApiError(`This video is over ${MAX_VIDEO_MB} MB. Send a shorter one.`, 413)
-  if (file.size > MAX_VIDEO_MB * 1024 * 1024) return Promise.reject(tooBig)
+  const tooBig = new ApiError(TOO_BIG, 413)
+  if (videoTooBig(file)) return Promise.reject(tooBig)
   return new Promise((resolve, reject) => {
     const req = new XMLHttpRequest()
     req.open("POST", "/api/me/uploads/video")

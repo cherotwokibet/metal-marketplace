@@ -11,6 +11,7 @@ Open the staff panel, then **Orders to work**. The Swahili version is below. Ask
 - If they say no or you can't reach them, press **Cancel order** and write why.
 
 **2. Agree the job before work starts**
+- Buyers can add instructions, pictures and videos on the item page, in the basket or when they place the order.
 - An order with instructions, pictures or a video says **Job sheet to write**. So does every custom job. The workshop can't start it yet.
 - The workshop writes what it will make, the materials, the date, the price and the deposit. The buyer reads it on the order page and presses **I agree** or **Ask for changes**.
 - Can't the buyer use the shop? Open the order, call them, read out every line, and press **Record the answer**. Write how they agreed.
@@ -54,6 +55,7 @@ Open the staff panel, then **Orders to work**. The Swahili version is below. Ask
 - Akikataa au asipopatikana, bonyeza **Cancel order** na uandike sababu.
 
 **2. Kubalianeni kabla ya kazi kuanza**
+- Mnunuzi anaweza kuongeza maelezo, picha na video kwenye ukurasa wa bidhaa, kwenye kikapu au anapoweka oda.
 - Oda yenye maelezo, picha au video inaonyesha **Job sheet to write**. Kila kazi maalum pia. Karakana haiwezi kuanza bado.
 - Karakana inaandika itakachotengeneza, vifaa, tarehe, bei na amana. Mnunuzi anasoma kwenye ukurasa wa oda, kisha anabonyeza **I agree** au **Ask for changes**.
 - Mnunuzi hawezi kutumia duka la mtandaoni? Fungua oda, mpigie simu, msomee kila mstari, kisha bonyeza **Record the answer**. Andika jinsi alivyokubali.

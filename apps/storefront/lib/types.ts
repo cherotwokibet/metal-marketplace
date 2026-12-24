@@ -44,6 +44,10 @@ export type Zone = {
 export type BasketLine = {
   offer_id: string; handle: string; workshop: string; title: string; category: string; quantity: number
   width_mm: number | null; height_mm: number | null
+  /** Missing on lines kept from before designs were chosen on the item's page. */
+  id?: string; design_note?: string
+  /** Files that wait in this browser, by their id in held-files.ts. */
+  held_files?: string[]
 }
 
 export type Draft = {

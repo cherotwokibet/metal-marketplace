@@ -2,15 +2,15 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { api, ApiError, setBasket, useBasket } from "@/lib/client"
+import { api, ApiError, hasDesign, lineKey as keyOf, pricedLine, setBasket, useBasket } from "@/lib/client"
+import { dropFiles } from "@/lib/held-files"
 import type { BasketLine, Draft, OrderKind, Zone } from "@/lib/types"
 import { BasketSummary } from "./basket-summary"
-import { type Design, DesignFields, noDesign } from "./design-fields"
+import { LineDesign } from "./design-fields"
 import { Fulfilment, noFulfilment } from "./fulfilment"
+import type { Picked } from "./media-picker"
 import { ServiceFields } from "./service-fields"
 import { SignIn } from "./sign-in"
-
-const keyOf = (l: BasketLine) => `${l.offer_id}-${l.width_mm}-${l.height_mm}`
 
 export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean }) {
   const router = useRouter()
@@ -21,32 +21,36 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
-  const [designs, setDesigns] = useState<Record<string, Design>>({})
+  const [files, setFiles] = useState<Record<string, Picked>>({})
+  const [opened, setOpened] = useState<string[]>([])
   const [services, setServices] = useState<Record<string, OrderKind[]>>({})
   // One key per visit: if the reply is lost and they press again, they get the same order and not a second one.
   const key = useRef("")
   const { method, zone_id } = fulfilment
 
+  // Workshops don't travel to other towns.
+  const asked = JSON.stringify(lines.map((l) => ({ ...pricedLine(l), services: method === "courier" ? [] : services[keyOf(l)] ?? [] })))
   useEffect(() => {
+    const lines = JSON.parse(asked) as object[]
     if (!lines.length) return
     let current = true
-    // Workshops don't travel to other towns.
-    const asked = lines.map((l) => ({ ...l, services: method === "courier" ? [] : services[keyOf(l)] ?? [] }))
-    const priced = method === "pickup" || zone_id ? { lines: asked, method, zone_id } : { lines: asked, method: "pickup" }
+    const priced = method === "pickup" || zone_id ? { lines, method, zone_id } : { lines, method: "pickup" }
     api<{ workshops: Draft[] }>("price", priced)
       .then((r) => { if (current) { setDrafts(r.workshops); setError("") } })
       .catch((e: ApiError) => { if (current) setError(e.message) })
     return () => { current = false }
-  }, [lines, method, zone_id, services])
+  }, [asked, method, zone_id])
 
-  const uploading = lines.some((l) => designs[keyOf(l)]?.busy)
-  const wished = lines.some((l) => designs[keyOf(l)]?.note.trim() || designs[keyOf(l)]?.files.length)
+  const uploading = lines.some((l) => files[keyOf(l)]?.busy ?? !!l.held_files?.length)
+  const failed = lines.some((l) => files[keyOf(l)]?.failed)
+  const wished = lines.some(hasDesign)
 
   const offeredFor = (l: BasketLine) => method === "courier" ? [] : drafts.flatMap((d) => d.items)
     .find((i) => i.offer_id === l.offer_id && (i.metadata.width_mm ?? null) === l.width_mm && (i.metadata.height_mm ?? null) === l.height_mm)?.offered ?? []
   const atHome = method !== "courier" && lines.some((l) => services[keyOf(l)]?.length)
 
   async function place() {
+    if (failed) return setError("One of your files didn't go through. Try it again or remove it.")
     setBusy(true)
     setError("")
     key.current ||= crypto.randomUUID()
@@ -55,9 +59,10 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
         key: key.current, buyer_name: name,
         // An address typed before switching to collection isn't needed, unless work is done there.
         fulfilment: method === "pickup" && !atHome ? { ...fulfilment, site_address: "", lat: null, lng: null } : fulfilment,
-        lines: lines.map((l) => ({ ...l, services: atHome ? services[keyOf(l)] ?? [] : [], design_note: designs[keyOf(l)]?.note, design_files: designs[keyOf(l)]?.files })),
+        lines: lines.map((l) => ({ ...pricedLine(l), services: atHome ? services[keyOf(l)] ?? [] : [], design_note: l.design_note, design_files: files[keyOf(l)]?.files })),
       })
       router.push(orders.length === 1 ? `/orders/${orders[0].order_id}?new=1` : "/orders?new=1")
+      void dropFiles(lines.flatMap((l) => l.held_files ?? []))
       setBasket([])
     } catch (e) {
       const failed = e as ApiError
@@ -92,8 +97,12 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
               <p className="muted">Want it a certain way? Tell the workshop and show them.</p>
               <ul className="rows">
                 {lines.map((l) => (
-                  <DesignFields key={keyOf(l)} line={l} open={lines.length === 1} value={designs[keyOf(l)] ?? noDesign}
-                    onChange={(patch) => setDesigns((all) => ({ ...all, [keyOf(l)]: { ...(all[keyOf(l)] ?? noDesign), ...patch } }))} />
+                  <li key={keyOf(l)} className="stack-sm">
+                    <h3>{l.quantity} × {l.title}{l.width_mm && <span className="muted num">, {l.width_mm}{l.height_mm ? ` × ${l.height_mm}` : ""} mm</span>}</h3>
+                    {lines.length === 1 || hasDesign(l) || opened.includes(keyOf(l))
+                      ? <LineDesign line={l} onPicked={(p) => { setFiles((all) => ({ ...all, [keyOf(l)]: p })); setOpened((all) => (all.includes(keyOf(l)) ? all : [...all, keyOf(l)])) }} />
+                      : <div><button type="button" className="btn plain" onClick={() => setOpened([...opened, keyOf(l)])}>Add instructions, pictures or a video<span className="sr"> for {l.title}</span></button></div>}
+                  </li>
                 ))}
               </ul>
             </section>

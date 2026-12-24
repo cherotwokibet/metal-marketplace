@@ -2,12 +2,15 @@
 import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import { addToBasket } from "@/lib/client"
+import { holdFiles } from "@/lib/held-files"
 import { estimate, isVideo, kes } from "@/lib/format"
 import { isSample } from "@/lib/samples"
 import { show } from "@/lib/size"
 import type { Item } from "@/lib/types"
+import { DesignInput } from "./design-fields"
 import { Drawing } from "./drawing"
 import { Icon } from "./icons"
+import { nothingPicked } from "./media-picker"
 import { Quantity } from "./quantity"
 import { SaveButton } from "./save-button"
 import { UnitPicker, useSize } from "./size-fields"
@@ -20,6 +23,10 @@ export function SizePicker({ item, children, start }: Props) {
   const { unit, setUnit, width, setWidth, height, setHeight, w: typedW, h: typedH } = useSize(start)
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
+  const [note, setNote] = useState("")
+  const [picked, setPicked] = useState(nothingPicked)
+  // A new key clears the pictures once they are in the basket.
+  const [round, setRound] = useState(0)
   const [tried, setTried] = useState(false)
   // The drawing shows the size as it is typed, so it comes forward as soon as there is one.
   const pictures = item.images.length ? item.images : item.thumbnail ? [item.thumbnail] : []
@@ -34,10 +41,13 @@ export function SizePicker({ item, children, start }: Props) {
   const typed = p.mode === "per_sqft" ? w && h : w
   const price = "price" in result ? kes(result.price * quantity) : ""
 
-  function add() {
+  async function add() {
     setTried(true)
     if ("problem" in result) return
-    addToBasket({ offer_id: item.offer_id, handle: item.handle, workshop: item.workshop.handle, title: item.title, category, quantity, width_mm: w, height_mm: h })
+    addToBasket({ offer_id: item.offer_id, handle: item.handle, workshop: item.workshop.handle, title: item.title, category, quantity, width_mm: w, height_mm: h, design_note: note.trim(), held_files: await holdFiles(picked.held) })
+    setNote("")
+    setPicked(nothingPicked)
+    setRound(round + 1)
     setAdded(true)
   }
 
@@ -75,7 +85,7 @@ export function SizePicker({ item, children, start }: Props) {
       </div>
       <div className="stack">
         {children}
-        <form id="buy" className="panel stack" onSubmit={(e) => { e.preventDefault(); add() }}>
+        <form id="buy" className="panel stack" onSubmit={(e) => { e.preventDefault(); void add() }}>
           {sized && (
             <>
               <div className="between" style={{ alignItems: "center" }}>
@@ -88,14 +98,19 @@ export function SizePicker({ item, children, start }: Props) {
               </div>
             </>
           )}
+          <section className="stack-sm" aria-labelledby="design-title">
+            <h2 id="design-title">The design you want</h2>
+            <p className="muted">Want it a certain way? Tell {item.workshop.name} and show them. Work starts only when you both agree.</p>
+            <DesignInput key={round} id="design" note={note} onNote={(n) => { setNote(n); setAdded(false) }} hold onPicked={setPicked} />
+          </section>
           <div className="between" style={{ alignItems: "center" }}>
             <Quantity value={quantity} onChange={(n) => { setQuantity(n); setAdded(false) }} label={item.title} />
             <output className="total" aria-live="polite">{price}</output>
           </div>
           {"price" in result && sized && result.price === p.min_charge && <p className="hint">This is the smallest charge for this item.</p>}
           {"problem" in result && (tried || typed) && <p role="alert" className="error">{result.problem}</p>}
-          <div className="buy-bar">
-            <span className="buy-price num" aria-hidden="true">{price || "Enter your size"}</span>
+          <div className={`buy-bar${price ? " ready" : ""}`}>
+            <span className="buy-price num" aria-hidden="true">{price}</span>
             <button className="btn wide">Add to basket</button>
           </div>
           {added && <p role="status" className="notice good">Added. <Link href="/basket">Go to your basket</Link></p>}

@@ -36,6 +36,7 @@ Checks:
 - A release is one command on the server, and the shop is away for up to a minute while it restarts. CI tests the same steps but doesn't deploy.
 - Videos are stored as they were sent, up to 40 MB each and 20 a day for each person. They aren't made smaller, so watch the disk space. A phone may write the place into a video, and it stays there.
 - Some iPhone videos (HEVC) don't play in every browser. Ask the buyer to send it again in the phone's "Most compatible" camera format.
+- Pictures and videos chosen before sign-in stay in the buyer's own browser until they sign in to order. They are lost if the buyer clears it or changes phone.
 - Messages on an order refresh every 30 seconds, not at once.
 - Installation and repairs are booked for a day, not an hour, and nothing stops a workshop from booking two jobs on one day.
 - A wrong payment on installation or repair work can't be removed in the panel yet.
