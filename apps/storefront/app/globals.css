@@ -138,14 +138,21 @@ main { flex: 1; padding-block: 1.5rem 3.5rem; }
 @media (min-width: 48rem) { .stack-xl { gap: 5rem; } .arrows { display: flex; } .band { padding-block: 4.5rem; } .stack-xl > .band.soft:last-child { margin-bottom: -5rem; } }
 
 .hero { position: relative; margin: -1.5rem calc(50% - 50vw) 0; isolation: isolate; z-index: 3; }
-.hero picture { position: absolute; inset: 0; z-index: -1; overflow: hidden; } .hero picture img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 70%; }
+.hero-art, .hero picture { position: absolute; inset: 0; } .hero-art { z-index: -1; overflow: hidden; } .hero-art .sample { left: auto; right: 1rem; } .hero-tag { display: none; } .hero picture img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 70%; }
 .hero picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(14 17 19 / .7), rgb(14 17 19 / .66) 68%, rgb(14 17 19 / .15)); }
 .hero-text { padding-block: 2.25rem; color: #fff; display: grid; gap: 1.1rem; }
 .hero-text h1 { font-size: clamp(2.2rem, 1.3rem + 3.6vw, 4.1rem); line-height: 1.04; letter-spacing: -.03em; font-weight: 780; max-width: 13em; }
 .hero-text > p { font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); max-width: 34em; }
 .promises { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-weight: 600; } .promises li { display: inline-flex; gap: .5rem; align-items: center; }
 @media (max-width: 47.99rem) {
-  .hero-text h1 { font-size: clamp(1.75rem, 9.4vw, 2.2rem); }
+  /* Words over a phone-sized photo hide it, so here the photo has its own space and the words sit below. */
+  .hero-art { position: relative; z-index: auto; height: min(63.8vw, 17rem, 33svh); } .hero picture img { object-position: 50% 60%; } .hero picture::after { display: none; }
+  .hero-art .sample { right: .75rem; top: .75rem; bottom: auto; }
+  .hero-tag { position: absolute; left: .75rem; bottom: 1.85rem; display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding: .3rem .7rem .3rem 1rem; border-radius: 99px; background: #fff; color: var(--ink); font-size: .9375rem; text-decoration: none; box-shadow: var(--lift); } .hero-tag svg { color: var(--primer); }
+  .hero-text { position: relative; margin-top: -1.25rem; padding-block: 1.25rem 0; gap: .7rem; background: var(--page); color: var(--ink); border-radius: 20px 20px 0 0; }
+  .hero-text h1 { font-size: clamp(1.15rem, 6.2vw, 2.2rem); max-width: none; } .more-words { display: none; } .hero-text > p { font-size: 1rem; color: #3d474e; }
+  .hero .search { border-color: var(--ink); } .hero .examples a { background: var(--sheet); border-color: transparent; color: var(--ink); }
+  .hero .promises { padding-top: .9rem; border-top: 1px solid var(--line); } .hero .promises svg { color: var(--primer); }
   .promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; font-size: .875rem; line-height: 1.25; } .promises li { display: grid; gap: .3rem; align-content: start; }
   /* The Shop button at the bottom opens a page with every kind on it. */
   .catbar { display: none; }
