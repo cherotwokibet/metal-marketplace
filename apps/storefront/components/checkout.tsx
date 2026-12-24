@@ -3,10 +3,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { api, ApiError, setBasket, useBasket } from "@/lib/client"
-import type { BasketLine, Draft, Zone } from "@/lib/types"
+import type { BasketLine, Draft, OrderKind, Zone } from "@/lib/types"
 import { BasketSummary } from "./basket-summary"
 import { type Design, DesignFields, noDesign } from "./design-fields"
 import { Fulfilment, noFulfilment } from "./fulfilment"
+import { ServiceFields } from "./service-fields"
 import { SignIn } from "./sign-in"
 
 const keyOf = (l: BasketLine) => `${l.offer_id}-${l.width_mm}-${l.height_mm}`
@@ -21,6 +22,7 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [designs, setDesigns] = useState<Record<string, Design>>({})
+  const [services, setServices] = useState<Record<string, OrderKind[]>>({})
   // One key per visit: if the reply is lost and they press again, they get the same order and not a second one.
   const key = useRef("")
   const { method, zone_id } = fulfilment
@@ -28,15 +30,21 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
   useEffect(() => {
     if (!lines.length) return
     let current = true
-    const priced = method === "pickup" || zone_id ? { lines, method, zone_id } : { lines, method: "pickup" }
+    // Workshops don't travel to other towns.
+    const asked = lines.map((l) => ({ ...l, services: method === "courier" ? [] : services[keyOf(l)] ?? [] }))
+    const priced = method === "pickup" || zone_id ? { lines: asked, method, zone_id } : { lines: asked, method: "pickup" }
     api<{ workshops: Draft[] }>("price", priced)
       .then((r) => { if (current) { setDrafts(r.workshops); setError("") } })
       .catch((e: ApiError) => { if (current) setError(e.message) })
     return () => { current = false }
-  }, [lines, method, zone_id])
+  }, [lines, method, zone_id, services])
 
   const uploading = lines.some((l) => designs[keyOf(l)]?.busy)
   const wished = lines.some((l) => designs[keyOf(l)]?.note.trim() || designs[keyOf(l)]?.files.length)
+
+  const offeredFor = (l: BasketLine) => method === "courier" ? [] : drafts.flatMap((d) => d.items)
+    .find((i) => i.offer_id === l.offer_id && (i.metadata.width_mm ?? null) === l.width_mm && (i.metadata.height_mm ?? null) === l.height_mm)?.offered ?? []
+  const atHome = method !== "courier" && lines.some((l) => services[keyOf(l)]?.length)
 
   async function place() {
     setBusy(true)
@@ -44,8 +52,10 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
     key.current ||= crypto.randomUUID()
     try {
       const { orders } = await api<{ orders: { order_id: string }[] }>("me/orders", {
-        key: key.current, buyer_name: name, fulfilment,
-        lines: lines.map((l) => ({ ...l, design_note: designs[keyOf(l)]?.note, design_files: designs[keyOf(l)]?.files })),
+        key: key.current, buyer_name: name,
+        // An address typed before switching to collection isn't needed, unless work is done there.
+        fulfilment: method === "pickup" && !atHome ? { ...fulfilment, site_address: "", lat: null, lng: null } : fulfilment,
+        lines: lines.map((l) => ({ ...l, services: atHome ? services[keyOf(l)] ?? [] : [], design_note: designs[keyOf(l)]?.note, design_files: designs[keyOf(l)]?.files })),
       })
       router.push(orders.length === 1 ? `/orders/${orders[0].order_id}?new=1` : "/orders?new=1")
       setBasket([])
@@ -88,6 +98,9 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
               </ul>
             </section>
             <Fulfilment zones={zones} value={fulfilment} onChange={setFulfilment} />
+            <ServiceFields lines={lines.map((l) => ({ key: keyOf(l), line: l, offered: offeredFor(l) }))} chosen={services}
+              onChange={(k, kinds) => setServices((all) => ({ ...all, [k]: kinds }))}
+              address={method === "pickup" ? { value: fulfilment.site_address, onChange: (site_address) => setFulfilment({ ...fulfilment, site_address }) } : null} />
             <p className="notice">You don't pay now. We'll call you to check the sizes before the workshop starts.{wished && " Then the workshop writes down the design, price and date, and starts only when you agree."}</p>
             {error && <p role="alert" className="error">{error}</p>}
             <button className="btn wide" disabled={busy || uploading}>{busy ? "Placing your order…" : uploading ? "Waiting for your files…" : "Place order"}</button>

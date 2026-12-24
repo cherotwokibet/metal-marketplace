@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Media } from "@/components/media"
 import { QuoteCompare } from "@/components/quote-compare"
 import { SignIn } from "@/components/sign-in"
+import { SITE_WORK } from "@/lib/site-work"
 import { getMine, getZones, isSignedIn } from "@/lib/server"
 import type { QuoteRequest } from "@/lib/types"
 
@@ -32,6 +33,7 @@ export default async function QuotePage({ params, searchParams }: Props) {
             {r.width_mm && <><dt>Size</dt><dd className="num">{r.width_mm}{r.height_mm && ` × ${r.height_mm}`} mm</dd></>}
             <dt>Quantity</dt><dd>{r.quantity}</dd><dt>Material</dt><dd>{r.material}</dd>
             {r.finish && <><dt>Finish</dt><dd>{r.finish}</dd></>}
+            {!!r.site_work?.length && <><dt>At your place</dt><dd>{r.site_work.map((k) => SITE_WORK[k].name).join(", ")}</dd></>}
             <dt>For</dt><dd>{r.site_address}</dd>
           </dl>
           <Media files={r.photos} alt="Your design" />

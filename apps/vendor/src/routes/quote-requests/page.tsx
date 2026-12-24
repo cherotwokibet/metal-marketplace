@@ -1,4 +1,4 @@
-import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, Phone, Photos, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
+import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, Phone, Photos, Row, Select, SITE_NAMES, type SiteKind, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { DocumentText } from "@medusajs/icons"
 import { Button, IconButton, Input, StatusBadge, Text, Textarea } from "@medusajs/ui"
 import { XMark } from "@medusajs/icons"
@@ -13,7 +13,7 @@ export const handle: RouteHandle = { permissions: "metal_quotes:view" }
 type Line = { kind: string; label: string; amount: number }
 type Request = {
   id: string; item_type: string; description: string; category: string; width_mm: number | null; height_mm: number | null; quantity: number
-  material: string; gauge: string | null; finish: string | null; photos: string[] | null; site_address: string; needed_by: string | null
+  material: string; gauge: string | null; finish: string | null; photos: string[] | null; site_address: string; needed_by: string | null; site_work: SiteKind[] | null
   status: "open" | "accepted" | "cancelled"; created_at: string; won: boolean; buyer_name: string; buyer_phone: string | null; order_id: string | null
   quote: {
     total: number; lines: Line[]; deposit_percent: number; lead_time_days: number; warranty_days: number; size_class: string; includes_delivery: boolean
@@ -21,7 +21,7 @@ type Request = {
   } | null
   messages: { id: string; sender: "buyer" | "workshop"; body: string; created_at: string }[]
 }
-const KINDS: [string, string][] = [["material", "Material"], ["labour", "Labour"], ["finishing", "Finishing"], ["transport", "Transport"], ["installation", "Fitting"], ["other", "Other"]]
+const KINDS: [string, string][] = [["material", "Material"], ["labour", "Labour"], ["finishing", "Finishing"], ["transport", "Transport"], ["installation", "Installation"], ["removal", "Taking out the old one"], ["other", "Other"]]
 
 const state = (r: Request): [string, "green" | "grey" | "orange" | "blue"] =>
   r.won ? ["You won this job", "green"] : r.status === "accepted" ? ["Went to another workshop", "grey"] : r.status === "cancelled" ? ["Cancelled", "grey"] : r.quote ? ["Quote sent", "blue"] : ["Needs your price", "orange"]
@@ -53,7 +53,7 @@ function RequestCard({ request: r }: { request: Request }) {
         <Text style={{ whiteSpace: "pre-line" }}>{r.description}</Text>
         <Facts rows={[
           ["Size", r.width_mm && `${r.width_mm}${r.height_mm ? ` × ${r.height_mm}` : ""} mm`], ["Quantity", r.quantity],
-          ["Material", [r.material, r.gauge].filter(Boolean).join(", ")], ["Finish", r.finish], ["Where", r.site_address],
+          ["Material", [r.material, r.gauge].filter(Boolean).join(", ")], ["Finish", r.finish], ["Also price", r.site_work?.map((k) => SITE_NAMES[k]).join(", ")], ["Where", r.site_address],
           ["Needed by", r.needed_by && day(r.needed_by)], ["Phone", r.buyer_phone && <Phone number={r.buyer_phone} />],
           ["Order", r.order_id && <Link className="text-ui-fg-interactive" to={`/metal-orders/${r.order_id}`}>Open the order</Link>],
         ]} />
@@ -80,7 +80,8 @@ function QuoteForm({ request: r, onDone }: { request: Request; onDone: () => voi
   const act = useAction()
   const q = r.quote
   const [lines, setLines] = useState<{ kind: string; label: string; amount: string }[]>(
-    q?.lines.map((l) => ({ ...l, amount: String(l.amount) })) ?? [{ kind: "material", label: "Steel and materials", amount: "" }, { kind: "labour", label: "Labour", amount: "" }]
+    q?.lines.map((l) => ({ ...l, amount: String(l.amount) })) ?? [{ kind: "material", label: "Steel and materials", amount: "" }, { kind: "labour", label: "Labour", amount: "" },
+      ...(r.site_work ?? []).map((kind) => ({ kind: kind as string, label: SITE_NAMES[kind], amount: "" }))]
   )
   const f = useForm({
     deposit: String(q?.deposit_percent ?? 50), days: String(q?.lead_time_days ?? ""), warranty: String(q?.warranty_days ?? 30), valid: "7",

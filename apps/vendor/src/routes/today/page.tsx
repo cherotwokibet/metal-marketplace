@@ -1,4 +1,4 @@
-import { type Agreement, AgreementBadge, Card, DayBars, Facts, greeting, kes, Line, ListCard, Load, OrderStatus, Progress, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, Waiting } from "@acme/panel-kit"
+import { type Agreement, AgreementBadge, Card, DayBars, Facts, greeting, kes, Line, ListCard, type ListedJob, Load, OrderStatus, Progress, SITE_NAMES, SiteBadge, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, visitDay, Waiting } from "@acme/panel-kit"
 import { CurrencyDollar, DocumentText, ExclamationCircle, House, ShoppingCart, Tag } from "@medusajs/icons"
 import { Button, Heading } from "@medusajs/ui"
 import type { RouteConfig } from "@mercurjs/dashboard-sdk"
@@ -12,6 +12,7 @@ type Summary = {
   verified: boolean; rating: { average: number; count: number } | null; counts: Partial<Record<Status, number>>
   to_start: Order[]; in_hand: Order[]; to_reply: (Order & { waiting_since: string })[]
   to_quote: { count: number; oldest: { id: string; item_type: string; quantity: number; created_at: string }[] }
+  site_to_price: ListedJob[]; site_booked: ListedJob[]
   problems_to_answer: number; items_without_price: number; still_to_collect: number; commission_owed: number
   on_open_orders: { expected: number; received: number }; sales_by_day: { day: string; value: number }[]
   last_30_days: { completed: number; sales: number }
@@ -46,6 +47,16 @@ function Today() {
               {may("metal_quotes") && (
                 <ListCard title="Send a price" note="The first good price often wins." all="All requests" onAll={() => go("/quote-requests")} rows={s.to_quote.oldest} empty="No requests are waiting for you.">
                   {(r) => <Line code={`${r.quantity} ×`} title={r.item_type} end={<Waiting since={r.created_at} />} onOpen={() => go("/quote-requests")} />}
+                </ListCard>
+              )}
+              {s.site_to_price.length > 0 && (
+                <ListCard title="Buyers asking for work at their place" note="Send a price and a day." all="Installation and repairs" onAll={() => go("/site-work")} rows={s.site_to_price} empty="">
+                  {(j) => <Line code={`#${j.order.display_no}`} title={SITE_NAMES[j.kind]} note={j.covers} end={<Waiting since={j.created_at} />} onOpen={() => go("/site-work")} />}
+                </ListCard>
+              )}
+              {s.site_booked.length > 0 && (
+                <ListCard title="Visits to make" all="Installation and repairs" onAll={() => go("/site-work")} rows={s.site_booked} empty="">
+                  {(j) => <Line code={`#${j.order.display_no}`} title={SITE_NAMES[j.kind]} note={j.site_address} end={j.visit_on ? visitDay(j.visit_on) : <SiteBadge job={j} />} onOpen={() => go("/site-work")} />}
                 </ListCard>
               )}
               <Progress title="Money on open orders" note="What buyers have paid so far" done={s.on_open_orders.received} total={s.on_open_orders.expected} doneText={`${kes(s.on_open_orders.received)} received`} leftText={`${kes(s.still_to_collect)} still to collect`} />

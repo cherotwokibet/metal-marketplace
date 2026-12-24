@@ -22,6 +22,8 @@ export default function Terms() {
       <h2>Your own design</h2>
       <p>For custom jobs, and when you send your own instructions or pictures, the workshop writes a job sheet with the design, materials, price and date. Work starts only when you agree to it. Later changes need a new job sheet that you both agree to.</p>
       <p>Send only pictures and videos you are allowed to share. They show the style you want.</p>
+      <h2>Installation and other work</h2>
+      <p>The workshop that made your item can install it, take out the old one or come back for repairs. You see the price first, and nothing is booked at a price you haven't agreed to. Pay the workshop after the work is done. The warranty starts again on the day they install it.</p>
       <h2>Warranty and problems</h2>
       <p>Workmanship is covered for at least 30 days. See <Link href="/refunds">problems and refunds</Link>.</p>
     </article>

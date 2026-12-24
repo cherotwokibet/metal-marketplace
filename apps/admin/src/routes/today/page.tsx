@@ -1,4 +1,4 @@
-import { Card, DayBars, Facts, greeting, kes, Line, ListCard, Load, Progress, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, Waiting } from "@acme/panel-kit"
+import { Card, DayBars, Facts, greeting, kes, Line, ListCard, type ListedJob, Load, Progress, SITE_NAMES, SiteBadge, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, Waiting } from "@acme/panel-kit"
 import { BuildingStorefront, CurrencyDollar, ExclamationCircle, House, Phone, TruckFast } from "@medusajs/icons"
 import { Heading, Text } from "@medusajs/ui"
 import type { RouteConfig } from "@mercurjs/dashboard-sdk"
@@ -12,6 +12,7 @@ type Summary = {
   me: { name: string | null; role: StaffRole }
   to_confirm: { order_id: string; display_no: number; buyer_name: string; total: number; created_at: string }[]
   to_reply: { order_id: string; display_no: number; buyer_name: string; waiting_since: string }[]
+  site_waiting: ListedJob[]
   waiting_for_quote: { count: number; oldest: { id: string; display_id: number; item_type: string; buyer_name: string; created_at: string }[] }
   workshops_to_check: number; verified_workshops: number; open_disputes: number; counts: Record<Status, number>
   money: { expected: number; received: number }; orders_by_day: { day: string; value: number }[]; top_workshops: { id: string; name: string; total: number; orders: number }[]
@@ -49,6 +50,11 @@ function Today() {
                 <ListCard title="Buyers waiting for a reply" note="The workshop can answer too." rows={s.to_reply} empty="Every buyer has an answer.">
                   {(o) => <Line code={`#${o.display_no}`} title={o.buyer_name} end={<Waiting since={o.waiting_since} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />}
                 </ListCard>
+                {s.site_waiting.length > 0 && (
+                  <ListCard title="Installation and repairs to settle" note="Remind the workshop to send a price, or call the buyer for an answer." all="All work" onAll={() => go("/site-work")} rows={s.site_waiting} empty="">
+                    {(j) => <Line code={`#${j.order.display_no}`} title={SITE_NAMES[j.kind]} note={<>{j.order.buyer_name} <SiteBadge job={j} /></>} end={<Waiting since={j.created_at} />} onOpen={() => go("/site-work")} />}
+                  </ListCard>
+                )}
                 <Progress title="Money received" note="Confirmed orders from the last 30 days" done={s.money.received} total={s.money.expected} doneText={`${kes(s.money.received)} received`} leftText={`${kes(Math.max(0, s.money.expected - s.money.received))} still to come`} />
                 <DayBars title="Orders each day" note={`${month.orders} in the last 30 days`} days={s.orders_by_day} say={(n) => `${n} ${n === 1 ? "order" : "orders"}`} />
               </>

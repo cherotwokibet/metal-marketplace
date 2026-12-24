@@ -7,6 +7,7 @@ import { ItemRow } from "@/components/item-row"
 import { SizePicker } from "@/components/size-picker"
 import { Initials } from "@/components/workshop-card"
 import { days, itemHref, kes, rateLabel } from "@/lib/format"
+import { SITE_WORK } from "@/lib/site-work"
 import { getItems, getZones } from "@/lib/server"
 import type { Item } from "@/lib/types"
 
@@ -68,6 +69,17 @@ export default async function ItemPage(props: Props) {
           })}
         </dl>
       </section>
+      {item.services.length > 0 && (
+        <section className="stack">
+          <div className="stack-sm"><h2>Installation and other work</h2><p className="muted">{item.workshop.name} can do this at your place around Eldoret. Choose it when you order, and pay after it's done.</p></div>
+          <dl className="fees">
+            {item.services.map((s) => (
+              <div key={s.kind}><Icon name={s.kind === "measuring" ? "ruler" : "tools"} /><dt>{SITE_WORK[s.kind].name}</dt><dd><strong className="num">{s.price === null ? "Price after a look" : s.price ? `${kes(s.price)}${s.kind === "measuring" ? "" : " each"}` : "Free"}</strong></dd><dd className="muted">{s.note ?? SITE_WORK[s.kind].about}</dd></div>
+            ))}
+            <div><Icon name="shield" /><dt>Repairs</dt><dd><strong>Free under warranty</strong></dd><dd className="muted">Ask from your order, at any time after you get the item.</dd></div>
+          </dl>
+        </section>
+      )}
       {like.length > 0 && <ItemRow title="You may also need" more="/items">{like.map((i) => <li key={i.offer_id}><ItemCard item={i} /></li>)}</ItemRow>}
     </div>
   )

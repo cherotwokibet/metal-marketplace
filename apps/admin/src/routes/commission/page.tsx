@@ -11,7 +11,7 @@ export const handle: RouteHandle = { permissions: "metal_commission:view" }
 type Report = {
   month: string
   workshops: {
-    seller_id: string; name: string; orders: number; sales: number
+    seller_id: string; name: string; orders: number; site_jobs: number; sales: number
     collected: { cash: number; mpesa_till: number; counter: number; total: number }
     commission: { due: number; invoiced: number; paid: number; total: number }
   }[]
@@ -28,10 +28,10 @@ function Commission() {
 
   function download(report: Report) {
     const rows = [
-      ["Workshop", "Orders", "Sales", "Cash", "M-Pesa till", "Counter", "Total collected", "Commission", "Not invoiced", "Invoiced", "Paid"],
+      ["Workshop", "Orders", "Installation and repairs", "Sales", "Cash", "M-Pesa till", "Counter", "Total collected", "Commission", "Not invoiced", "Invoiced", "Paid"],
       ...report.workshops.map((w) => [
         // A leading =, +, - or @ would run as a formula in Excel.
-        w.name.replace(/^([=+\-@])/, "'$1"), w.orders, w.sales, w.collected.cash, w.collected.mpesa_till, w.collected.counter, w.collected.total,
+        w.name.replace(/^([=+\-@])/, "'$1"), w.orders, w.site_jobs, w.sales, w.collected.cash, w.collected.mpesa_till, w.collected.counter, w.collected.total,
         w.commission.total, w.commission.due, w.commission.invoiced, w.commission.paid,
       ]),
     ]
@@ -59,7 +59,7 @@ function Commission() {
               {w.commission.invoiced > 0 && <Button size="small" isLoading={act.isPending} onClick={() => mark(w.seller_id, "paid")}>Mark as paid</Button>}
             </Row>}>
             <Columns min={260}>
-              <Facts rows={[["Completed orders", w.orders], ["Sales", kes(w.sales)], ["Cash", kes(w.collected.cash)], ["M-Pesa till", kes(w.collected.mpesa_till)], ["At the counter", kes(w.collected.counter)], ["Total collected", kes(w.collected.total)]]} />
+              <Facts rows={[["Completed orders", w.orders], ["Installation and repairs", w.site_jobs], ["Sales", kes(w.sales)], ["Cash", kes(w.collected.cash)], ["M-Pesa till", kes(w.collected.mpesa_till)], ["At the counter", kes(w.collected.counter)], ["Total collected", kes(w.collected.total)]]} />
               <div style={{ alignSelf: "start" }}><Facts rows={[["Commission", kes(w.commission.total)], ["Not invoiced", kes(w.commission.due)], ["Invoiced", kes(w.commission.invoiced)], ["Paid", kes(w.commission.paid)]]} /></div>
             </Columns>
           </Card>
