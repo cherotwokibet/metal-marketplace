@@ -11,7 +11,12 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 //   Medusa Cloud) get the panels bundled into ./dashboards/<name> by
 //   scripts/bundle-dashboards.mjs during `build`. The compiled config runs from the
 //   artifact root, so __dirname points there.
+// - in the production build artifact inside the repository (our Docker images): the panel's own
+//   build. Express answers 404 for page addresses such as /dashboard/login when the file's path
+//   holds a folder that starts with a dot, as `.medusa` does.
 const dashboardAppDir = (name: string) => {
+  const own = path.join(__dirname, `../../../../apps/${name}`)
+  if (path.basename(path.dirname(__dirname)) === '.medusa' && fs.existsSync(path.join(own, 'dist/index.html'))) return own
   const bundled = path.join(__dirname, 'dashboards', name)
   return fs.existsSync(bundled) ? bundled : path.join(__dirname, `../../apps/${name}`)
 }
@@ -71,6 +76,12 @@ const redisModules = redisUrl
 module.exports = withMercur({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    // A free outside database allows few connections, so the online demo sets a small number here.
+    ...(process.env.DATABASE_POOL_MAX && {
+      databaseDriverOptions: {
+        pool: { min: 0, max: Number(process.env.DATABASE_POOL_MAX), idleTimeoutMillis: 10_000 },
+      },
+    }),
     // One 'server' and one 'worker' in production if load needs it; 'shared' does both jobs.
     workerMode: (process.env.WORKER_MODE as 'shared' | 'worker' | 'server') || 'shared',
     redisUrl,

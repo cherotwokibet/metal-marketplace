@@ -10,7 +10,8 @@ Decisions for the client. The system runs on placeholders until these are set:
 - [ ] Which workshops join, and their real products, prices and photos
 
 Accounts, all in the client's name:
-- [ ] Domain, hosting and Cloudflare R2. Use one bucket for photos and turn on its public address.
+- [ ] Domain and hosting. [launch.md](launch.md) has the steps.
+- [ ] A private Cloudflare R2 bucket for encrypted backup copies. Photos and documents stay on the server for the pilot.
 - [ ] Africa's Talking, with an approved sender name. **Buyers can't sign in on the live site until this works.**
 - [ ] WhatsApp Cloud API, with the templates in `packages/api/src/lib/alerts.ts` approved by Meta. Until then alerts go by SMS.
 - [ ] Uptime and error monitoring, such as Better Stack and Sentry
@@ -20,7 +21,7 @@ Checks:
 - [ ] The client is registered with the Data Protection Commissioner if the law requires it
 - [ ] A fluent speaker has checked the Swahili staff guide
 - [ ] `SEED_DEMO` is not set on the live server
-- [ ] A backup has been restored once
+- [ ] `bash deploy/server.sh test-restore` has worked on the live server
 - [ ] A real order has gone from start to finish on a cheap Android phone on mobile data
 
 ## Known limits
@@ -29,7 +30,8 @@ Checks:
 - SMS and WhatsApp alerts are in English only, and so is the storefront.
 - The app shows an "offline" page without internet. It can't take orders offline.
 - A buyer keeps the same account only while they keep the same phone number.
-- Deploying to staging or production is a manual step. CI tests and builds, but doesn't deploy until hosting is chosen.
+- A release is one command on the server, and the shop is away for up to a minute while it restarts. CI tests the same steps but doesn't deploy.
+- Everything is on one server. If it fails, the marketplace is offline until a new server is set up from the backup.
 - SMS, WhatsApp and R2 have been written to their documentation but not tried with real accounts.
 
 ## Phase 2

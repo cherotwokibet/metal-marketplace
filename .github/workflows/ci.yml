@@ -52,5 +52,16 @@ jobs:
         working-directory: apps/vendor
       - run: bun run check-types
         working-directory: apps/storefront
-      - run: docker build -f deploy/api.Dockerfile --build-arg MERCUR_BACKEND_URL=https://api.example.com .
-      - run: docker build -f deploy/storefront.Dockerfile .
+
+  # Starts the whole server setup the way docs/launch.md does, with a self-signed certificate.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { CHECK_CURL_OPTS: "-k", BACKUP_DIR: /tmp/backups }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/server.sh configure shop.localhost api.shop.localhost && echo CADDY_GLOBAL=local_certs >> deploy/.env
+      - run: bash deploy/server.sh release
+      - run: bash deploy/server.sh first-setup owner@example.com > /dev/null
+      - run: bash deploy/server.sh check
+      - run: bash deploy/server.sh backup && bash deploy/server.sh test-restore

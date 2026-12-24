@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: `${site.name}: windows, gates and grills made in Eldoret`, template: `%s | ${site.name}` },
   description: "Order steel windows, doors, gates, grills and curtain rods from checked workshops in Eldoret. Pay when you get them.",
+  ...(site.demo ? { robots: { index: false } } : {}),
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 }
 export const viewport: Viewport = { themeColor: "#18222a", width: "device-width", initialScale: 1 }
@@ -31,7 +32,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <header className="top">
           <div className="wrap"><Link href="/" className="brand">{site.name}</Link><TopNav /></div>
         </header>
-        <main id="main" className="wrap">{children}</main>
+        <main id="main" className="wrap">
+          {site.demo && <p className="notice"><strong>Demo.</strong> The workshops, prices and photos are samples, and nothing you order is made. Don't enter real details.</p>}
+          {children}
+        </main>
         <footer className="foot">
           <div className="wrap stack-sm">
             {site.phone && <p>Call us: <a href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a></p>}

@@ -2,6 +2,7 @@ import { randomUUID } from "crypto"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { sendSms } from "../adapters/sms"
+import { demoMode } from "../lib/demo"
 import { hashCode, MAX_CODE_ATTEMPTS, sameCode, sixDigitCode } from "../lib/codes"
 import { invalid, notAllowed } from "../lib/errors"
 import { services } from "../lib/services"
@@ -19,7 +20,7 @@ const issueCodeStep = createStep(
     // Every SMS costs money, so both the number and the network it comes from are limited.
     const [, perPhone] = await phones.listAndCountPhoneCodes({ phone, created_at: { $gte: since } })
     const perIp = ip ? (await phones.listAndCountPhoneCodes({ ip, created_at: { $gte: since } }))[1] : 0
-    if (perPhone >= MAX_PER_PHONE || perIp >= MAX_PER_IP) {
+    if (perPhone >= MAX_PER_PHONE || (perIp >= MAX_PER_IP && !demoMode())) {
       throw notAllowed("Too many codes requested. Wait ten minutes and try again.")
     }
     const code = sixDigitCode()
@@ -28,8 +29,8 @@ const issueCodeStep = createStep(
       expires_at: new Date(Date.now() + CODE_MINUTES * 60_000),
     })
     const sent = await sendSms(phone, `${code} is your sign-in code. It expires in ${CODE_MINUTES} minutes. Don't share it.`)
-    if (sent.status === "not_configured" && process.env.NODE_ENV !== "production") {
-      container.resolve(ContainerRegistrationKeys.LOGGER).info(`[dev] sign-in code for ${phone}: ${code}`)
+    if (sent.status === "not_configured" && (process.env.NODE_ENV !== "production" || demoMode())) {
+      container.resolve(ContainerRegistrationKeys.LOGGER).info(`[test] sign-in code for ${phone}: ${code}`)
       return new StepResponse({ dev_code: code as string | undefined }, row.id)
     }
     if (sent.status !== "sent") {
