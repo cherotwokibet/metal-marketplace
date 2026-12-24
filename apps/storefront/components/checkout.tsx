@@ -3,10 +3,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { api, ApiError, setBasket, useBasket } from "@/lib/client"
-import type { Draft, Zone } from "@/lib/types"
+import type { BasketLine, Draft, Zone } from "@/lib/types"
 import { BasketSummary } from "./basket-summary"
+import { type Design, DesignFields, noDesign } from "./design-fields"
 import { Fulfilment, noFulfilment } from "./fulfilment"
 import { SignIn } from "./sign-in"
+
+const keyOf = (l: BasketLine) => `${l.offer_id}-${l.width_mm}-${l.height_mm}`
 
 export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean }) {
   const router = useRouter()
@@ -17,6 +20,7 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [designs, setDesigns] = useState<Record<string, Design>>({})
   // One key per visit: if the reply is lost and they press again, they get the same order and not a second one.
   const key = useRef("")
   const { method, zone_id } = fulfilment
@@ -31,12 +35,18 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
     return () => { current = false }
   }, [lines, method, zone_id])
 
+  const uploading = lines.some((l) => designs[keyOf(l)]?.busy)
+  const wished = lines.some((l) => designs[keyOf(l)]?.note.trim() || designs[keyOf(l)]?.files.length)
+
   async function place() {
     setBusy(true)
     setError("")
     key.current ||= crypto.randomUUID()
     try {
-      const { orders } = await api<{ orders: { order_id: string }[] }>("me/orders", { key: key.current, buyer_name: name, lines, fulfilment })
+      const { orders } = await api<{ orders: { order_id: string }[] }>("me/orders", {
+        key: key.current, buyer_name: name, fulfilment,
+        lines: lines.map((l) => ({ ...l, design_note: designs[keyOf(l)]?.note, design_files: designs[keyOf(l)]?.files })),
+      })
       router.push(orders.length === 1 ? `/orders/${orders[0].order_id}?new=1` : "/orders?new=1")
       setBasket([])
     } catch (e) {
@@ -67,10 +77,20 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
               <label htmlFor="name">Your name</label>
               <input id="name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
+            <section className="stack-sm" aria-labelledby="design-title">
+              <h2 id="design-title">The design you want</h2>
+              <p className="muted">Want it a certain way? Tell the workshop and show them.</p>
+              <ul className="rows">
+                {lines.map((l) => (
+                  <DesignFields key={keyOf(l)} line={l} open={lines.length === 1} value={designs[keyOf(l)] ?? noDesign}
+                    onChange={(patch) => setDesigns((all) => ({ ...all, [keyOf(l)]: { ...(all[keyOf(l)] ?? noDesign), ...patch } }))} />
+                ))}
+              </ul>
+            </section>
             <Fulfilment zones={zones} value={fulfilment} onChange={setFulfilment} />
-            <p className="notice">You don't pay now. We'll call you to check the sizes before the workshop starts.</p>
+            <p className="notice">You don't pay now. We'll call you to check the sizes before the workshop starts.{wished && " Then the workshop writes down the design, price and date, and starts only when you agree."}</p>
             {error && <p role="alert" className="error">{error}</p>}
-            <button className="btn wide" disabled={busy}>{busy ? "Placing your order…" : "Place order"}</button>
+            <button className="btn wide" disabled={busy || uploading}>{busy ? "Placing your order…" : uploading ? "Waiting for your files…" : "Place order"}</button>
             <p className="small muted">By ordering you agree to our <Link href="/terms">terms</Link> and <Link href="/privacy">privacy notice</Link>.</p>
           </form>
         ) : (

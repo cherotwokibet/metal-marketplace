@@ -21,6 +21,8 @@ describe("staff roles", () => {
       ["GET", "/admin/metal/commission?month=2026-12", "owner manager accounts"],
       ["POST", "/admin/metal/commission", "owner manager accounts"],
       ["POST", "/admin/metal/zones", "owner manager"],
+      ["GET", "/admin/metal/item-media", "owner manager orders accounts"],
+      ["POST", "/admin/metal/item-media/p1", "owner manager"],
       ["GET", "/admin/metal/workshops/s1/documents/0", "owner manager"],
       ["POST", "/admin/metal/workshops/s1/verify", "owner manager"],
       ["GET", "/admin/metal/staff", "owner manager"],
@@ -62,6 +64,9 @@ describe("workshop roles", () => {
   })
   it("limits the others", () => {
     expect(may("role_seller_order_management", "POST", "/orders/o1/move")).toBe(true)
+    expect(may("role_seller_support", "POST", "/orders/o1/messages")).toBe(true)
+    expect(may("role_seller_support", "POST", "/orders/o1/job-sheet")).toBe(false)
+    expect(may("role_seller_accounting", "POST", "/orders/o1/messages")).toBe(false)
     expect(may("role_seller_order_management", "POST", "/pricing/x")).toBe(false)
     expect(may("role_seller_inventory_management", "POST", "/pricing/x")).toBe(true)
     expect(may("role_seller_inventory_management", "POST", "/orders/o1/payments")).toBe(false)

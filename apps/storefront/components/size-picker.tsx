@@ -2,10 +2,11 @@
 import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import { addToBasket } from "@/lib/client"
-import { estimate, kes } from "@/lib/format"
+import { estimate, isVideo, kes } from "@/lib/format"
 import { isSample } from "@/lib/samples"
 import type { Item } from "@/lib/types"
 import { Drawing } from "./drawing"
+import { Icon } from "./icons"
 import { Quantity } from "./quantity"
 import { SaveButton } from "./save-button"
 import { show, UnitPicker, useSize } from "./size-fields"
@@ -21,7 +22,8 @@ export function SizePicker({ item, children, start }: Props) {
   const [tried, setTried] = useState(false)
   // The drawing shows the size as it is typed, so it comes forward as soon as there is one.
   const pictures = item.images.length ? item.images : item.thumbnail ? [item.thumbnail] : []
-  const [view, setView] = useState<string>(pictures[0] && !start?.width ? pictures[0] : "drawing")
+  const views = [...pictures, ...item.videos]
+  const [view, setView] = useState<string>(views[0] && !start?.width ? views[0] : "drawing")
 
   const w = sized ? typedW : null
   const h = p.mode === "per_sqft" ? typedH : null
@@ -57,12 +59,14 @@ export function SizePicker({ item, children, start }: Props) {
               <Drawing category={category} width={w} height={h} dimensions={sized}
                 label={w ? `Drawing at ${w}${h ? ` by ${h}` : ""} millimetres` : `Drawing of ${item.title}`} />
             </div>
-          ) : <img src={view} alt={item.title} width={800} height={600} />}
+          ) : isVideo(view) ? <video key={view} src={view} controls playsInline preload="metadata" aria-label={`Video of ${item.title}`} />
+            : <img src={view} alt={item.title} width={800} height={600} />}
           {isSample(view) && <figcaption className="sample">Sample picture</figcaption>}
         </figure>
-        {pictures.length > 0 && (
+        {views.length > 0 && (
           <div className="thumbs" role="group" aria-label="Pictures">
             {pictures.map((src, i) => <button key={src} type="button" aria-pressed={view === src} aria-label={`Picture ${i + 1}`} onClick={() => setView(src)}><img src={src} alt="" loading="lazy" /></button>)}
+            {item.videos.map((src, i) => <button key={src} type="button" className="thumb-video" aria-pressed={view === src} aria-label={`Video ${i + 1}`} onClick={() => setView(src)}><video src={`${src}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} /><Icon name="play" size={26} fill /></button>)}
             <button type="button" aria-pressed={view === "drawing"} onClick={() => setView("drawing")} className="thumb-drawing" aria-label={sized ? "Drawing at your size" : "Drawing"}><Drawing category={category} /></button>
           </div>
         )}

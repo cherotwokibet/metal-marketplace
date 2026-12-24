@@ -1,5 +1,6 @@
 "use client"
 import { useSyncExternalStore } from "react"
+import { MAX_QUANTITY } from "./format"
 import type { BasketLine } from "./types"
 
 export class ApiError extends Error {
@@ -54,7 +55,7 @@ export const setBasket = basket.write
 export function addToBasket(line: BasketLine) {
   const same = (l: BasketLine) => l.offer_id === line.offer_id && l.width_mm === line.width_mm && l.height_mm === line.height_mm
   const lines = basket.read()
-  setBasket(lines.some(same) ? lines.map((l) => (same(l) ? { ...l, quantity: l.quantity + line.quantity } : l)) : [...lines, line])
+  setBasket(lines.some(same) ? lines.map((l) => (same(l) ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + line.quantity) } : l)) : [...lines, line])
 }
 
 const saved = keptList<string>("mm_saved")
@@ -76,8 +77,29 @@ export async function shrinkPhoto(file: File): Promise<{ name: string; data: str
   return { name: file.name.slice(0, 100), data: canvas.toDataURL("image/jpeg", 0.82) }
 }
 
-export async function uploadPhotos(files: File[]): Promise<string[]> {
-  const shrunk = await Promise.all(files.map(shrinkPhoto))
-  const { files: stored } = await api<{ files: { url: string }[] }>("me/uploads", { files: shrunk })
-  return stored.map((f) => f.url)
+export async function uploadPhoto(file: File): Promise<string> {
+  const { files: [stored] } = await api<{ files: { url: string }[] }>("me/uploads", { files: [await shrinkPhoto(file)] })
+  return stored.url
+}
+
+/** The online demo runs on a host that refuses bigger requests. The server's own limit is in the API's files.ts. */
+export const MAX_VIDEO_MB = process.env.NEXT_PUBLIC_DEMO === "true" ? 4 : 40
+
+/** `fetch` can't say how much has gone up, and a video takes long enough that people need to see it move. */
+export function uploadVideo(file: File, onProgress: (share: number) => void): Promise<string> {
+  const tooBig = new ApiError(`This video is over ${MAX_VIDEO_MB} MB. Send a shorter one.`, 413)
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) return Promise.reject(tooBig)
+  return new Promise((resolve, reject) => {
+    const req = new XMLHttpRequest()
+    req.open("POST", "/api/me/uploads/video")
+    req.setRequestHeader("Content-Type", "application/octet-stream")
+    req.responseType = "json"
+    req.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
+    req.onerror = () => reject(new ApiError("The connection dropped. Try again.", 0))
+    req.onload = () => {
+      if (req.status < 300 && req.response?.file) resolve(req.response.file.url)
+      else reject(req.status === 413 ? tooBig : new ApiError(req.response?.message ?? "Something went wrong. Try again.", req.status))
+    }
+    req.send(file)
+  })
 }

@@ -19,4 +19,6 @@ export const OfferPricing = model.define("offer_pricing", {
   material: model.text().nullable(),
   gauge: model.text().nullable(),
   finish: model.text().nullable(),
+  /** The workshop's own pictures and videos of this item, in the order buyers see them. */
+  media: model.json().nullable(),
 })

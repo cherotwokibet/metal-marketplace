@@ -2,6 +2,11 @@ import type { Pricing, Status } from "./types"
 
 export const kes = (n: number) => `KES\u00a0${n.toLocaleString("en-KE")}`
 
+/** The most of one item in one order. The API has the same limit. */
+export const MAX_QUANTITY = 5000
+
+export const isVideo = (url: string) => /\.(mp4|mov|webm)$/i.test(url)
+
 export const day = (iso: string) =>
   new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
 

@@ -11,6 +11,7 @@ export const config: RouteConfig = { label: "Today", icon: House, rank: 0 }
 type Summary = {
   me: { name: string | null; role: StaffRole }
   to_confirm: { order_id: string; display_no: number; buyer_name: string; total: number; created_at: string }[]
+  to_reply: { order_id: string; display_no: number; buyer_name: string; waiting_since: string }[]
   waiting_for_quote: { count: number; oldest: { id: string; display_id: number; item_type: string; buyer_name: string; created_at: string }[] }
   workshops_to_check: number; verified_workshops: number; open_disputes: number; counts: Record<Status, number>
   money: { expected: number; received: number }; orders_by_day: { day: string; value: number }[]; top_workshops: { id: string; name: string; total: number; orders: number }[]
@@ -44,6 +45,9 @@ function Today() {
               <>
                 <ListCard title="Call to confirm" note="Oldest first. The workshop starts only after your call." all="All to confirm" onAll={() => go("/metal-orders?status=placed")} rows={s.to_confirm} empty="Nothing to confirm. New orders show up here.">
                   {(o) => <Line code={`#${o.display_no}`} title={o.buyer_name} note={kes(o.total)} end={<Waiting since={o.created_at} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />}
+                </ListCard>
+                <ListCard title="Buyers waiting for a reply" note="The workshop can answer too." rows={s.to_reply} empty="Every buyer has an answer.">
+                  {(o) => <Line code={`#${o.display_no}`} title={o.buyer_name} end={<Waiting since={o.waiting_since} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />}
                 </ListCard>
                 <Progress title="Money received" note="Confirmed orders from the last 30 days" done={s.money.received} total={s.money.expected} doneText={`${kes(s.money.received)} received`} leftText={`${kes(Math.max(0, s.money.expected - s.money.received))} still to come`} />
                 <DayBars title="Orders each day" note={`${month.orders} in the last 30 days`} days={s.orders_by_day} say={(n) => `${n} ${n === 1 ? "order" : "orders"}`} />

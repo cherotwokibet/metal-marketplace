@@ -5,9 +5,9 @@ import { normalizeKenyanPhone } from "./phone"
 
 export const fileBaseUrl = () => process.env.S3_FILE_URL || process.env.FILE_BACKEND_URL || "http://localhost:9000/static"
 
-/** Only pictures uploaded here are accepted, so nobody can plant links to other sites. */
+/** Only files uploaded here are accepted, so nobody can plant links to other sites. */
 export const photo = z.string().max(500).refine((u) => u.startsWith(`${fileBaseUrl()}/`), "Upload the photo first")
-export const photos = z.array(photo).max(8).default([])
+export const photos = z.array(photo).max(8, "Send 8 files at most").default([])
 
 const text = (max: number) => z.string().trim().min(1, "This can't be empty").max(max)
 export const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null)
@@ -29,28 +29,51 @@ export const phone = z.string().max(20).transform((value, ctx) => {
 export const requestCode = z.object({ phone })
 export const verifyCode = z.object({ phone, code: z.string().regex(/^\d{6}$/, "Enter the 6 digits"), name: optionalText(80) })
 
-const lines = z.array(z.object({
-  offer_id: text(60), quantity: z.number().int().min(1).max(500), width_mm: mm.nullish(), height_mm: mm.nullish(),
-})).min(1, "Your basket is empty").max(50)
+const line = z.object({
+  offer_id: text(60), quantity: z.number().int().min(1).max(5000), width_mm: mm.nullish(), height_mm: mm.nullish(),
+})
+const basket = <T extends z.ZodType>(of: T) => z.array(of).min(1, "Your basket is empty").max(50)
+const lines = basket(line)
+/** Any address here is checked again in the workflow, because pictures that are already on an item can stay. */
+export const productMedia = z.object({ media: z.array(z.url().max(500)).max(12, "An item can have 12 pictures and videos") })
+export const offerMedia = z.object({ media: z.array(photo).max(12, "An item can have 12 pictures and videos") })
+
+/** What the buyer wants different, in words, pictures and videos. */
+const designedLines = basket(line.extend({ design_note: optionalText(2000), design_files: photos }))
 const method = z.enum(["pickup", "delivery", "courier"])
 const fulfilment = z.object({
   method, zone_id: optionalText(60), site_address: optionalText(300), lat, lng, note: optionalText(500),
 })
 
 export const priceRequest = z.object({ lines, method, zone_id: optionalText(60) })
-export const placeOrder = z.object({ key: z.uuid(), buyer_name: text(80), lines, fulfilment })
+export const placeOrder = z.object({ key: z.uuid(), buyer_name: text(80), lines: designedLines, fulfilment })
 export const reason = z.object({ reason: text(500) })
 export const review = z.object({ rating: z.number().int().min(1).max(5), note: optionalText(1000) })
 export const dispute = z.object({ reason: text(2000), photos })
 
 export const quoteRequest = z.object({
   buyer_name: text(80), category: text(80), item_type: text(120), description: text(3000),
-  width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(1000).default(1),
+  width_mm: mm.nullish(), height_mm: mm.nullish(), quantity: z.number().int().min(1).max(5000).default(1),
   material: text(60), gauge: optionalText(60), finish: optionalText(60), photos,
   site_address: text(300), lat, lng, needed_by: z.iso.date().refine((d) => d >= nairobiDay(new Date()), "Choose a date from today on").nullish(),
 })
 export const acceptQuote = z.object({ fulfilment, seen_at: z.iso.datetime() })
 export const message = z.object({ body: text(2000), seller_id: optionalText(60) })
+
+export const orderMessage = z.object({ body: z.string().trim().max(2000).default(""), files: photos })
+  .refine((m) => m.body || m.files.length, "Write a message or add a picture")
+
+const today = () => nairobiDay(new Date())
+export const jobSheet = z.object({
+  work: text(3000), materials: text(500), finish: text(300), extras: optionalText(1000), files: photos,
+  ready_by: z.iso.date().refine((d) => d >= today(), "Choose a date from today on"),
+  price_change: z.number().int("Use whole shillings").min(-50_000_000).max(50_000_000).default(0), price_reason: optionalText(300),
+  deposit_required: kes.default(0),
+}).refine((s) => !s.price_change || s.price_reason, "Say why the price changes")
+const answer = { sheet_id: text(60), answer: z.enum(["agreed", "changes"]) }
+export const sheetAnswer = z.object({ ...answer, note: optionalText(1000) })
+  .refine((a) => a.answer === "agreed" || a.note, "Say what should change")
+export const staffSheetAnswer = z.object({ ...answer, note: text(1000) })
 
 export const sendQuote = z.object({
   lines: z.array(z.object({

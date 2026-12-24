@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Media } from "@/components/media"
 import { QuoteCompare } from "@/components/quote-compare"
 import { SignIn } from "@/components/sign-in"
 import { getMine, getZones, isSignedIn } from "@/lib/server"
@@ -33,7 +34,7 @@ export default async function QuotePage({ params, searchParams }: Props) {
             {r.finish && <><dt>Finish</dt><dd>{r.finish}</dd></>}
             <dt>For</dt><dd>{r.site_address}</dd>
           </dl>
-          {!!r.photos?.length && <div className="photos">{r.photos.map((p) => <a key={p} href={p}><img src={p} alt="Photo you sent" /></a>)}</div>}
+          <Media files={r.photos} alt="Your design" />
         </section>
       </div>
     </div>

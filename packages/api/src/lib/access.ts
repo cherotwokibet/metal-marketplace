@@ -130,13 +130,15 @@ const ADMIN_RULES: Rule[] = [
   ["GET", /^\/orders(\/|$)/, "metal_orders", "view"],
   ["POST", /^\/orders\//, "metal_orders", "edit"],
   ["POST", /^\/buyers\//, "metal_orders", "edit"],
-  ["POST", /^\/uploads$/, "metal_orders", "edit"],
+  ["POST", /^\/uploads(\/video)?$/, "metal_orders", "edit"],
   ["GET", /^\/disputes$/, "metal_problems", "view"],
   ["POST", /^\/disputes\//, "metal_problems", "edit"],
   ["GET", /^\/workshops$/, "metal_workshops", "view"],
   // Identity documents and the tick that buyers trust.
   ["*", /^\/workshops\/[^/]+\/(documents|verify)(\/|$)/, "metal_workshops", "manage"],
   ["*", /^\/workshops\//, "metal_workshops", "edit"],
+  ["GET", /^\/item-media$/, "products", "view"],
+  ["POST", /^\/item-media\//, "products", "edit"],
   ["GET", /^\/zones$/, "metal_zones", "view"],
   ["POST", /^\/zones$/, "metal_zones", "edit"],
   ["GET", /^\/commission$/, "metal_commission", "view"],
@@ -147,6 +149,8 @@ const VENDOR_RULES: Rule[] = [
   ["GET", /^\/summary$/, "metal_orders", "view"],
   ["GET", /^\/orders(\/|$)/, "metal_orders", "view"],
   ["POST", /^\/orders\/[^/]+\/payments$/, "metal_payments", "edit"],
+  // Whoever answers buyers about quotes also answers them about orders.
+  ["POST", /^\/orders\/[^/]+\/messages$/, "metal_quotes", "edit"],
   ["POST", /^\/orders\//, "metal_orders", "edit"],
   ["POST", /^\/milestones\//, "metal_orders", "edit"],
   ["GET", /^\/disputes$/, "metal_problems", "view"],
@@ -158,7 +162,7 @@ const VENDOR_RULES: Rule[] = [
   ["POST", /^\/pricing(\/|$)/, "metal_prices", "edit"],
   ["GET", /^\/profile$/, "metal_profile", "view"],
   ["POST", /^\/profile$/, "metal_profile", "edit"],
-  ["POST", /^\/uploads$/, "metal_orders", "view"],
+  ["POST", /^\/uploads(\/video)?$/, "metal_orders", "view"],
 ]
 
 /** What one of our own routes needs. `null` means the route has no rule, and it is then refused. */

@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { agreementState } from "./agreement"
 import { allowedMoves, type DeskStatus } from "./order-status"
 import { paidTotal } from "./payments"
 import { services } from "./services"
@@ -24,11 +25,29 @@ function depositPaidAt(records: { amount: number; received_at: Date; voided_at: 
   return null
 }
 
+/** Open orders where the buyer wrote last, with the time they wrote. */
+export async function waitingForReply(container: MedusaContainer, orders: Pick<Desk, "order_id" | "status">[]) {
+  const open = orders.filter((o) => o.status !== "completed" && o.status !== "cancelled").map((o) => o.order_id)
+  const messages = open.length
+    ? await services(container).desk.listOrderMessages(
+        { order_id: open }, { select: ["id", "order_id", "sender", "created_at"], order: { created_at: "DESC" }, take: 10_000 }
+      )
+    : []
+  const last = new Map<string, (typeof messages)[number]>()
+  for (const m of messages) if (!last.has(m.order_id)) last.set(m.order_id, m)
+  return new Map([...last].flatMap(([id, m]) => (m.sender === "buyer" ? [[id, m.created_at] as const] : [])))
+}
+
 /** Rows for lists: status, money and who, without the handover code. */
 export async function orderRows(container: MedusaContainer, orders: Desk[]) {
-  const { payments } = services(container)
-  const names = await sellerNames(container, orders.map((o) => o.seller_id))
-  const paid = await payments.listPaymentRecords({ order_id: orders.map((o) => o.order_id) }, { take: 10_000 })
+  const { desk, payments } = services(container)
+  const ids = orders.map((o) => o.order_id)
+  const [names, paid, sheets, waiting] = await Promise.all([
+    sellerNames(container, orders.map((o) => o.seller_id)),
+    payments.listPaymentRecords({ order_id: ids }, { take: 10_000 }),
+    desk.listJobSheets({ order_id: ids }, { select: ["id", "order_id", "version", "status"], take: 10_000 }),
+    waitingForReply(container, orders),
+  ])
   return orders.map((o) => {
     const { code: _code, code_attempts, ...rest } = o
     const paidSoFar = paidTotal(paid.filter((p) => p.order_id === o.order_id))
@@ -38,6 +57,8 @@ export async function orderRows(container: MedusaContainer, orders: Desk[]) {
       workshop: names.get(o.seller_id) ?? null,
       paid: paidSoFar,
       due: o.total - paidSoFar,
+      agreement: agreementState(o.agreement_required, sheets.filter((s) => s.order_id === o.order_id)),
+      waiting_since: waiting.get(o.order_id) ?? null,
       next: allowedMoves(o.status as DeskStatus, o.method),
     }
   })
@@ -51,7 +72,7 @@ type Item = {
 export async function orderDetail(container: MedusaContainer, order: Desk, viewer: "buyer" | "workshop" | "admin") {
   const { desk, payments, quotes, workshops } = services(container)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [[row], { data }, events, records, milestones, disputes, [profile], zones] = await Promise.all([
+  const [[row], { data }, events, records, milestones, disputes, [profile], zones, sheets, messages] = await Promise.all([
     orderRows(container, [order]),
     query.graph({
       entity: "order",
@@ -64,6 +85,8 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     desk.listDisputes({ order_id: order.order_id }, { order: { created_at: "DESC" } }),
     workshops.listWorkshopProfiles({ seller_id: order.seller_id }),
     order.zone_id ? desk.listDeliveryZones({ id: order.zone_id }) : Promise.resolve([]),
+    desk.listJobSheets({ order_id: order.order_id }, { order: { version: "DESC" }, take: 100 }),
+    desk.listOrderMessages({ order_id: order.order_id }, { order: { created_at: "ASC" }, take: 1000 }),
   ])
   const reviews = viewer === "buyer" && order.status === "completed"
     ? (await query.graph({ entity: "order", fields: ["id", "reviews.rating"], filters: { id: order.order_id } })).data as unknown as
@@ -91,6 +114,8 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
       return ready ? { ...m, done_at: ready.created_at } : m
     }),
     disputes,
+    job_sheets: sheets.map(({ sent_by: _s, answered_by_id: _a, ...s }) => s),
+    messages: messages.map(({ id, sender, body, files, created_at }) => ({ id, sender, body, files, created_at })),
     workshop_contact: profile
       ? { phone: profile.phone, till_number: profile.till_number, address: profile.address, opening_hours: profile.opening_hours, lat: profile.lat, lng: profile.lng }
       : null,

@@ -19,6 +19,9 @@ export default function Terms() {
       <p>The 6-digit code proves you have the item. Give it only when you've checked the item and it's in your hands.</p>
       <h2>Sizes</h2>
       <p>The workshop makes what you confirm on the call, so check your measurements first.</p>
+      <h2>Your own design</h2>
+      <p>For custom jobs, and when you send your own instructions or pictures, the workshop writes a job sheet with the design, materials, price and date. Work starts only when you agree to it. Later changes need a new job sheet that you both agree to.</p>
+      <p>Send only pictures and videos you are allowed to share. They show the style you want.</p>
       <h2>Warranty and problems</h2>
       <p>Workmanship is covered for at least 30 days. See <Link href="/refunds">problems and refunds</Link>.</p>
     </article>

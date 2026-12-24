@@ -2,19 +2,23 @@ import { Badge, Button, Input, Text } from "@medusajs/ui"
 import { type ReactNode, useState } from "react"
 import {
   Card, Columns, dayTime, type Dispute, Facts, Field, FilePicker, Form, kes, OrderStatus, Phone, Photos, Row, Select, Stack, STATUS,
-  type Status, uploadPhotos, useAction, useCall, useForm, useMay, whole,
+  type Status, uploadFiles, useAction, useCall, useForm, useMay, whole,
 } from "./index"
+
+import { type Agreement, AgreementBadge, type JobSheet, JobSheetCard, Messages, type OrderMessage, startBlocked } from "./job"
 
 export type OrderRow = {
   order_id: string; display_no: number; status: Status; kind: "catalogue" | "custom"; method: "pickup" | "delivery" | "courier"
   buyer_name: string; buyer_phone: string; total: number; paid: number; due: number; delivery_fee: number; delivery_fee_pending: boolean
   deposit_required: number; code_locked: boolean; next: Status[]; created_at: string; buyer_refusals?: number
-  workshop: { name: string } | null
+  workshop: { name: string } | null; agreement: Agreement; waiting_since: string | null
 }
+type ItemFacts = { material?: string | null; gauge?: string | null; finish?: string | null; pieces?: number; design_note?: string; design_files?: string[] }
 export type OrderDetail = OrderRow & {
   code: string | null; site_address: string | null; zone_name: string | null; buyer_note: string | null; cancel_reason: string | null
   lat: number | null; lng: number | null; rider_name: string | null; rider_phone: string | null; proof_photo_url: string | null
-  items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number; metadata: Record<string, string | number | null> | null }[]
+  items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number; metadata: ItemFacts | null }[]
+  job_sheets: JobSheet[]; messages: OrderMessage[]
   events: { to_status: Status; actor: string; note: string | null; created_at: string }[]
   payments: { id: string; amount: number; method: string; mpesa_code: string | null; received_by: string; received_at: string; voided_at: string | null }[]
   milestones: { id: string; name: string; amount: number; done_at: string | null; photos: string[] | null; note: string | null }[]
@@ -39,6 +43,8 @@ export function OrderTable({ orders, onOpen, empty }: { orders: OrderRow[]; onOp
               <Row>
                 <Text weight="plus">{o.buyer_name}</Text><OrderStatus status={o.status} />
                 {o.kind === "custom" && <Badge size="2xsmall">Custom job</Badge>}
+                <AgreementBadge order={o} />
+                {o.waiting_since && <Badge size="2xsmall" color="orange">Reply to the buyer</Badge>}
                 {!!o.buyer_refusals && <Badge size="2xsmall" color="red">{o.buyer_refusals} missed before</Badge>}
               </Row>
               <Text size="small" className="text-ui-fg-subtle">
@@ -65,7 +71,8 @@ const ACTION: Record<Status, string> = {
 /** Everything done to one order. Staff see more: the code, confirming, cancelling and voiding. */
 export function OrderWork({ order: o, role, children }: { order: OrderDetail; role: "admin" | "vendor"; children?: ReactNode }) {
   const may = useMay()
-  const moves = o.next.filter((s) => role === "admin" || (s !== "confirmed" && s !== "cancelled"))
+  const blocked = startBlocked(o)
+  const moves = o.next.filter((s) => !(s === "preparing" && blocked) && (role === "admin" || (s !== "confirmed" && s !== "cancelled")))
   const finished = o.status === "completed" || o.status === "cancelled"
   const depositLeft = o.deposit_required - o.paid
   return (
@@ -87,6 +94,13 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
                 <div key={i.id}>
                   <Row spread><Text size="small" weight="plus">{i.quantity} × {i.title}{i.subtitle && `, ${i.subtitle}`}</Text><Text size="small">{kes(i.unit_price * i.quantity)}</Text></Row>
                   <Text size="xsmall" className="text-ui-fg-subtle">{[i.metadata?.material, i.metadata?.gauge, i.metadata?.finish].filter(Boolean).join(", ")}</Text>
+                  {(i.metadata?.design_note || i.metadata?.design_files) && (
+                    <Stack gap={6}>
+                      <Text size="small" weight="plus">What the buyer wants</Text>
+                      {i.metadata.design_note && <Text size="small" style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{i.metadata.design_note}</Text>}
+                      <Photos urls={i.metadata.design_files} />
+                    </Stack>
+                  )}
                 </div>
               ))}
               {o.method !== "pickup" && <Row spread><Text size="small">Delivery</Text><Text size="small">{o.delivery_fee_pending ? "Not set yet" : kes(o.delivery_fee)}</Text></Row>}
@@ -99,8 +113,8 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
       </Card>
 
       {!finished && (
-        <Card title="Next step" note={o.status === "confirmed" && depositLeft > 0 ? `Record the deposit of ${kes(depositLeft)} below before work starts.` : undefined}>
-          {!may("metal_orders", "edit") ? <Text>Your role can look at orders but not move them on.</Text> : moves.length ? <Moves order={o} moves={moves} role={role} /> : <Text>Marketplace staff handle the next step.</Text>}
+        <Card title="Next step" note={blocked ?? (o.status === "confirmed" && depositLeft > 0 ? `Record the deposit of ${kes(depositLeft)} below before work starts.` : undefined)}>
+          {!may("metal_orders", "edit") ? <Text>Your role can look at orders but not move them on.</Text> : moves.length ? <Moves order={o} moves={moves} role={role} /> : <Text>{blocked ? "You can start once that is done." : "Marketplace staff handle the next step."}</Text>}
         </Card>
       )}
       {o.status === "cancelled" && o.paid > 0 && (
@@ -109,6 +123,8 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
           : "This order was cancelled after money was paid. Agree with marketplace staff how the buyer gets it back."} />
       )}
       {children}
+      <JobSheetCard order={o} role={role} />
+      <Messages order={o} role={role} />
       {role === "vendor" && may("metal_orders", "edit") && o.milestones.length > 0 && <Milestones order={o} />}
       <Payments order={o} role={role} open={may("metal_payments", "edit") && !finished && o.status !== "placed" && o.due > 0} />
       {(role === "admin" || !may("metal_orders", "edit")) && o.milestones.length > 0 && (
@@ -137,7 +153,7 @@ function Moves({ order: o, moves, role }: { order: OrderDetail; moves: Status[];
     done: STATUS[target].name,
     run: async () => {
       const v = f.values
-      const [photo] = target === "completed" ? await uploadPhotos(call, proof) : []
+      const [photo] = target === "completed" ? await uploadFiles(call, proof) : []
       await call(`orders/${o.order_id}/move`, {
         to: target, ...(v.note.trim() && { note: v.note }), ...(photo && { proof_photo_url: photo }),
         ...(target === "completed" && { code: v.code.trim() }),
@@ -260,7 +276,7 @@ function Milestones({ order: o }: { order: OrderDetail }) {
             {m.id === current?.id && o.status === "preparing" && (
               <Form submit={`Finish "${m.name}"`} busy={act.isPending} onSubmit={() => act.mutate({
                 done: "Sent to the buyer",
-                run: async () => { await call(`milestones/${m.id}`, { photos: await uploadPhotos(call, files), note: f.values.note }); setFiles([]); f.reset() },
+                run: async () => { await call(`milestones/${m.id}`, { photos: await uploadFiles(call, files), note: f.values.note }); setFiles([]); f.reset() },
               })}>
                 <Columns><FilePicker label="Photos" onChange={setFiles} /><Field label="Note (optional)"><Input {...f.bind("note")} /></Field></Columns>
               </Form>

@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { SHEET_STATUSES } from "../../../lib/agreement"
 import { ORDER_STATUSES } from "../../../lib/order-status"
 import { SIZE_CLASSES } from "../../../lib/delivery"
 
@@ -43,6 +44,8 @@ export const DeskOrder = model.define("desk_order", {
   completed_at: model.dateTime().nullable(),
   warranty_until: model.dateTime().nullable(),
   warranty_days: model.number().default(30),
+  /** Work waits for an agreed job sheet: custom jobs, and items with a design of the buyer's own. */
+  agreement_required: model.boolean().default(false),
   cancel_reason: model.text().nullable(),
 })
 
@@ -54,6 +57,52 @@ export const DeskEvent = model.define("desk_event", {
   actor: model.enum(["buyer", "workshop", "admin"]),
   actor_id: model.text(),
   note: model.text().nullable(),
+})
+
+/**
+ * What the workshop and the buyer agree on before work starts. A sheet is never edited: a change is a new version,
+ * so the buyer's yes always belongs to the exact words, pictures and price they saw.
+ */
+export const JobSheet = model.define("job_sheet", {
+  id: model.id({ prefix: "jsht" }).primaryKey(),
+  order_id: model.text().index(),
+  version: model.number(),
+  work: model.text(),
+  materials: model.text(),
+  finish: model.text(),
+  extras: model.text().nullable(),
+  ready_by: model.text(),
+  files: model.json().nullable(),
+  /** Whole KES added to the order, or taken off when negative. */
+  price_change: model.number().default(0),
+  price_reason: model.text().nullable(),
+  /** What the whole order costs once this sheet is agreed. */
+  total: model.number(),
+  deposit_required: model.number().default(0),
+  status: model.enum([...SHEET_STATUSES]).default("sent"),
+  sent_by: model.text(),
+  answer_note: model.text().nullable(),
+  /** Staff can answer for a buyer they spoke to on the phone. */
+  answered_by: model.enum(["buyer", "admin"]).nullable(),
+  answered_by_id: model.text().nullable(),
+  answered_at: model.dateTime().nullable(),
+})
+
+/** One conversation per order, for the buyer, the workshop and marketplace staff. */
+export const OrderMessage = model.define("order_message", {
+  id: model.id({ prefix: "omsg" }).primaryKey(),
+  order_id: model.text().index(),
+  sender: model.enum(["buyer", "workshop", "admin"]),
+  sender_id: model.text(),
+  body: model.text(),
+  files: model.json().nullable(),
+})
+
+/** Counts videos per person, because a few big ones could fill the server's disk. */
+export const VideoUpload = model.define("video_upload", {
+  id: model.id({ prefix: "vid" }).primaryKey(),
+  owner_id: model.text().index(),
+  bytes: model.number(),
 })
 
 /** A null rate means staff quote that trip by hand. */

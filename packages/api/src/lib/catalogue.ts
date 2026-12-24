@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { PricingMode, PricingRule } from "./pricing"
 import type { SizeClass } from "./delivery"
+import { isVideo, itemMedia, productMedia } from "./media"
 import { services } from "./services"
 
 export type CatalogueItem = {
@@ -12,7 +13,9 @@ export type CatalogueItem = {
   title: string
   description: string | null
   thumbnail: string | null
+  /** Pictures only, so every place that shows a picture can use them as they are. */
   images: string[]
+  videos: string[]
   categories: { name: string; handle: string }[]
   workshop: { id: string; name: string; handle: string; address: string | null }
   pricing: PricingRule
@@ -36,7 +39,8 @@ type OfferRow = {
     description: string | null
     thumbnail: string | null
     status: string
-    images: { url: string }[] | null
+    images: { url: string; rank: number | null }[] | null
+    metadata: Record<string, unknown> | null
     categories: { name: string; handle: string }[] | null
   } | null
 }
@@ -62,7 +66,7 @@ export async function loadCatalogue(container: MedusaContainer, offerIds?: strin
       "id", "seller_id", "variant_id", "product_id",
       "seller.id", "seller.name", "seller.handle", "seller.status", "seller.closed_from", "seller.closed_to",
       "product.id", "product.handle", "product.title", "product.description", "product.thumbnail", "product.status",
-      "product.images.url", "product.categories.name", "product.categories.handle",
+      "product.images.url", "product.images.rank", "product.metadata", "product.categories.name", "product.categories.handle",
     ],
     filters: { seller_id: [...profileBySeller.keys()], ...(offerIds ? { id: offerIds } : {}) },
   })
@@ -79,6 +83,8 @@ export async function loadCatalogue(container: MedusaContainer, offerIds?: strin
     const rule = ruleByOffer.get(o.id)
     if (!rule) return []
     const mode = rule.mode as PricingMode
+    const media = itemMedia((rule.media as unknown as string[] | null) ?? [], productMedia(o.product))
+    const images = media.filter((u) => !isVideo(u))
     return [{
       offer_id: o.id,
       product_id: o.product_id,
@@ -86,8 +92,9 @@ export async function loadCatalogue(container: MedusaContainer, offerIds?: strin
       handle: o.product.handle,
       title: o.product.title,
       description: o.product.description,
-      thumbnail: o.product.thumbnail,
-      images: (o.product.images ?? []).map((i) => i.url),
+      thumbnail: images[0] ?? o.product.thumbnail,
+      images,
+      videos: media.filter(isVideo),
       categories: (o.product.categories ?? []).map(({ name, handle }) => ({ name, handle })),
       workshop: {
         id: o.seller.id, name: o.seller.name, handle: o.seller.handle,

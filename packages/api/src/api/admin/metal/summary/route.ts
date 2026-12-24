@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { effectiveRole } from "../../../../lib/access"
 import { lastDays } from "../../../../lib/last-days"
 import { ORDER_STATUSES } from "../../../../lib/order-status"
+import { waitingForReply } from "../../../../lib/order-view"
 import { services } from "../../../../lib/services"
 
 /** What needs doing now, and the plan's pilot KPIs over the last 30 days. */
@@ -38,6 +39,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     .map((r) => sent.find((q) => q.request_id === r.id && q.created_at >= r.created_at))
     .flatMap((q) => (q ? [(+new Date(q.created_at) - +new Date(requests.find((r) => r.id === q.request_id)!.created_at)) / 3_600_000] : []))
     .sort((a, b) => a - b)
+  const unfinished = await desk.listDeskOrders({ status: ORDER_STATUSES.filter((s) => s !== "completed" && s !== "cancelled") }, { take: 10_000 })
+  const waitingReply = await waitingForReply(req.scope, unfinished)
   const answered = new Set((asked.length ? await quotes.listQuotes({ request_id: asked.map((r) => r.id) }, { take: 10_000 }) : []).map((q) => q.request_id))
   const unanswered = asked.filter((r) => !answered.has(r.id))
   res.json({
@@ -47,6 +50,9 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
       count: unanswered.length,
       oldest: unanswered.slice(0, 5).map((r) => ({ id: r.id, display_id: r.display_id, item_type: r.item_type, buyer_name: r.buyer_name, created_at: r.created_at })),
     },
+    to_reply: unfinished
+      .flatMap((o) => (waitingReply.has(o.order_id) ? [{ order_id: o.order_id, display_no: o.display_no, buyer_name: o.buyer_name, waiting_since: waitingReply.get(o.order_id)! }] : []))
+      .sort((a, b) => +new Date(a.waiting_since) - +new Date(b.waiting_since)).slice(0, 8),
     workshops_to_check: profiles.filter((p) => !p.verified_at).length,
     counts: Object.fromEntries(open),
     open_disputes: disputes[1],

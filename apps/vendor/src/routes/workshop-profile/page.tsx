@@ -1,4 +1,4 @@
-import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, Stack, uploadPhotos, useAction, useCall, useData, useForm } from "@acme/panel-kit"
+import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, Stack, uploadFiles, useAction, useCall, useData, useForm } from "@acme/panel-kit"
 import { BuildingStorefront } from "@medusajs/icons"
 import { Input } from "@medusajs/ui"
 import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
@@ -43,7 +43,7 @@ function DetailsForm({ profile: p, commission }: Data) {
             await call("profile", {
               phone: v.phone.trim() || null, till_number: v.till.trim() || null, address: v.address, opening_hours: v.hours,
               categories: v.categories.split(",").map((c) => c.trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean),
-              ...(files.length && { work_photos: [...(p?.work_photos ?? []), ...(await uploadPhotos(call, files))] }),
+              ...(files.length && { work_photos: [...(p?.work_photos ?? []), ...(await uploadFiles(call, files))] }),
             })
             setFiles([])
           },

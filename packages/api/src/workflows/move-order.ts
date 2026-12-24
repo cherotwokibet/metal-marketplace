@@ -1,6 +1,7 @@
 import { Modules, OrderStatus } from "@medusajs/framework/utils"
 import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, emitEventStep, releaseLockStep } from "@medusajs/medusa/core-flows"
+import { agreementState } from "../lib/agreement"
 import { MAX_CODE_ATTEMPTS, sameCode, sixDigitCode } from "../lib/codes"
 import { commissionAmount, invoiceMonth } from "../lib/commission"
 import { invalid, notAllowed, notFound, ruled } from "../lib/errors"
@@ -42,8 +43,10 @@ const moveDeskOrderStep = createStep(
     if (deposit_required > total) throw invalid("The deposit can't be more than the order total")
 
     const paid = paidTotal(await payments.listPaymentRecords({ order_id: order.order_id }, { take: 1000 }))
+    const sheets = await desk.listJobSheets({ order_id: order.order_id }, { take: 100 })
     ruled(() =>
       assertMove({
+        agreement: agreementState(order.agreement_required, sheets),
         from: order.status, to: input.to, actor: input.actor, method: order.method, total, paid, deposit_required,
         delivery_fee_pending: order.delivery_fee_pending && input.delivery_fee === undefined,
       })

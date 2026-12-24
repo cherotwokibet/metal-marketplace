@@ -6,5 +6,8 @@ export const MetalEvents = {
   QUOTE_SENT: "metal.quote.sent",
   QUOTE_ACCEPTED: "metal.quote.accepted",
   MILESTONE_DONE: "metal.milestone.done",
+  SHEET_SENT: "metal.job_sheet.sent",
+  SHEET_ANSWERED: "metal.job_sheet.answered",
+  MESSAGE_POSTED: "metal.order.message",
   DISPUTE_OPENED: "metal.dispute.opened",
 } as const
