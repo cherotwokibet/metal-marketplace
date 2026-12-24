@@ -26,6 +26,8 @@ html { -webkit-text-size-adjust: 100%; }
 /* Keeps what someone jumps or tabs to clear of the header. Not scroll-padding on the page: with that,
    the browser scrolls up at every letter typed in the header's own search box. */
 main :is([id], a, button, input, select, textarea) { scroll-margin-top: 6rem; }
+/* A page opened by a link starts at the very top, not with its title under the header. */
+main, main > * { scroll-margin-top: 14rem; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.55 var(--body); min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
 h1, h2, h3 { font-family: var(--head); font-stretch: 112%; line-height: 1.15; margin: 0; text-wrap: balance; font-weight: 700; letter-spacing: -.015em; }
 h1 { font-size: clamp(1.8rem, 1.4rem + 1.9vw, 2.75rem); }
@@ -325,12 +327,21 @@ summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
 
 /* Search */
 .search-box { position: relative; min-width: 0; }
-.search input::-webkit-search-cancel-button { cursor: pointer; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button.search-clear, .search button.search-back { width: 2.75rem; background: none; color: var(--muted); } .search button.search-back { color: var(--ink); }
+.search button:is(.search-clear, .search-back):hover { background: var(--sheet); color: var(--ink); }
+/* The search screen on a phone. Its top and height follow the part of the screen the keyboard leaves free. */
+html:has(.search-sheet[open]) { overflow: hidden; }
+.search-sheet { position: fixed; inset: 0 0 auto; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: var(--ink); overflow: hidden; } .search-sheet::backdrop { background: #fff; }
+.search-sheet .search-box { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+.search-sheet .search { margin: .6rem .75rem; border-color: var(--ink); background: #fff; }
+.search-sheet .search input:not([type=radio]):not([type=file]):not([type=checkbox]) { padding-inline: .35rem; min-width: 0; }
+.search-sheet .suggestions { position: static; max-height: none; border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); padding: .4rem .75rem calc(.75rem + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
 .search-box.big { max-width: 40rem; width: 100%; }
 .big .search input { scroll-margin-top: 0; }
 .big .search { background: #fff; padding: .35rem; box-shadow: var(--float); }
 .big .search input:not([type=radio]):not([type=file]):not([type=checkbox]) { min-height: 3.1rem; font-size: 1.125rem; }
-.big .search button { width: 4rem; }
+.big .search .search-go { width: 4rem; }
 .suggestions { position: absolute; z-index: 7; inset: calc(100% + .5rem) 0 auto; background: #fff; border-radius: var(--r); box-shadow: var(--float); padding: .4rem; color: var(--ink); max-height: 70dvh; overflow-y: auto; }
 .suggestions[hidden] { display: none; }
 .suggestions a { display: flex; align-items: center; gap: .85rem; min-height: 3.5rem; padding: .4rem .6rem; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
