@@ -101,7 +101,7 @@ const saveQuoteStep = createStep(
     if (request.status !== "open") throw notAllowed("The buyer has closed this request")
 
     const data = {
-      ...input, lines: input.lines as never, total: input.lines.reduce((sum, l) => sum + l.amount, 0),
+      ...input, lines: input.lines.map((l) => ({ ...l, label: hideContacts(l.label) })) as never, total: input.lines.reduce((sum, l) => sum + l.amount, 0),
       notes: input.notes ? hideContacts(input.notes) : null,
       valid_until: new Date(Date.now() + valid_days * 86_400_000), status: "sent" as const,
     }
@@ -128,7 +128,13 @@ export const sendQuoteWorkflow = createWorkflow("send-quote", function (input: S
   return new WorkflowResponse(quote)
 })
 
-export type AcceptQuoteInput = { quote_id: string; customer_id: string; fulfilment: Fulfilment }
+export type AcceptQuoteInput = {
+  quote_id: string
+  /** When the quote the buyer is looking at was last changed, so they can't accept terms they haven't seen. */
+  seen_at?: string
+  customer_id: string
+  fulfilment: Fulfilment
+}
 
 const MILESTONES = ["Deposit received", "Cutting", "Welding", "Finishing", "Ready, balance due"]
 
@@ -140,6 +146,9 @@ const draftFromQuoteStep = createStep("draft-from-quote", async (input: AcceptQu
   if (request.status !== "open" || quote.status !== "sent") throw notAllowed("This quote can't be accepted any more")
   if (new Date(quote.valid_until) < new Date()) {
     throw notAllowed("This quote has expired. Ask the workshop to send it again with today's steel price.")
+  }
+  if (input.seen_at && +new Date(input.seen_at) !== +new Date(quote.updated_at)) {
+    throw notAllowed("The workshop has just changed this quote. Check the new price, then accept it.")
   }
   const { method } = input.fulfilment
   if (method !== "pickup" && !input.fulfilment.site_address) throw invalid("Enter the delivery address")
@@ -277,6 +286,10 @@ const finishMilestoneStep = createStep(
     const [order] = milestone ? await desk.listDeskOrders({ order_id: milestone.order_id, seller_id: input.seller_id }) : []
     if (!milestone || !order) throw notFound("Step not found")
     if (order.status !== "preparing") throw notAllowed("Start preparing the order before posting progress")
+    // The deposit step follows the recorded payments, so nobody finishes it by hand.
+    if (milestone.position === 0) throw notAllowed("This step is done when the deposit is recorded under Payments")
+    const earlier = await quotes.listMilestones({ order_id: order.order_id, done_at: null, position: { $gt: 0, $lt: milestone.position } }, { order: { position: "ASC" } })
+    if (earlier.length) throw notAllowed(`Finish "${earlier[0].name}" first`)
     if (!input.photos.length) throw invalid("Add at least one progress photo")
     const updated = await quotes.updateMilestones({
       id: milestone.id, done_at: new Date(), photos: input.photos as never, note: input.note ?? null,

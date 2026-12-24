@@ -78,7 +78,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
           <div className="field"><label htmlFor="finish">Finish or colour <span className="hint">Optional</span></label><input id="finish" name="finish" maxLength={60} placeholder="Black gloss paint" /></div>
           <PhotoPicker files={files} onChange={setFiles} />
           <div className="field"><label htmlFor="site_address">Where is it for?</label><input id="site_address" name="site_address" required maxLength={300} placeholder="Estate or road, and town" /></div>
-          <div className="field"><label htmlFor="needed_by">Needed by <span className="hint">Optional</span></label><input id="needed_by" name="needed_by" type="date" /></div>
+          <div className="field"><label htmlFor="needed_by">Needed by <span className="hint">Optional</span></label><input id="needed_by" name="needed_by" type="date" min={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())} /></div>
           <div className="field"><label htmlFor="buyer_name">Your name</label><input id="buyer_name" name="buyer_name" autoComplete="name" required maxLength={80} /></div>
           {error && <p role="alert" className="error">{error}</p>}
           <button className="btn wide" disabled={busy}>{busy ? "Sending…" : "Send to workshops"}</button>

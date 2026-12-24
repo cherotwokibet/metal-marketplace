@@ -67,15 +67,27 @@ const WORKSHOP: Record<string, PermissionMap> = {
   },
 }
 
+/**
+ * The platform's own order and payment routes don't know our order rules: they show unconfirmed orders with the
+ * buyer's phone, and can cancel an order behind the desk's back. Workshops get none of them, and staff can only look.
+ */
+const PLATFORM_ORDERS = /^(orders|payments|customers|customer_groups)(\.|$)/
+const withoutPlatformOrders = (map: PermissionMap): PermissionMap =>
+  Object.fromEntries(Object.entries(map).filter(([key]) => !PLATFORM_ORDERS.test(key)))
+const lookOnly = (map: PermissionMap): PermissionMap => ({
+  ...Object.fromEntries(Object.entries(map).filter(([key]) => !/^(orders|payments)\./.test(key))),
+  ...(map.orders && { orders: "view" as const }), ...(map.payments && { payments: "view" as const }),
+})
+
 const RANK: Record<PermissionRight, number> = { view: 0, edit: 1, manage: 2 }
 const highest = (d: PermissionDefinition) => d.rights.reduce((a, b) => (RANK[b] > RANK[a] ? b : a))
 const everything = (catalog: PermissionDefinition[]): PermissionMap => Object.fromEntries(catalog.map((d) => [d.key, highest(d)]))
 
 export function staffPermissions(role: StaffRole, catalog: PermissionDefinition[]): PermissionMap {
-  if (role === "owner") return everything(catalog)
+  if (role === "owner") return lookOnly(everything(catalog))
   if (role !== "manager") return STAFF[role]
   return Object.fromEntries(
-    Object.entries(everything(catalog)).flatMap(([key, right]) => {
+    Object.entries(lookOnly(everything(catalog))).flatMap(([key, right]) => {
       const limit = MANAGER_LIMITS[key]
       return limit === null ? [] : [[key, limit ?? right]]
     })
@@ -84,8 +96,8 @@ export function staffPermissions(role: StaffRole, catalog: PermissionDefinition[
 
 /** Workshop owners and administrators can do everything in their own workshop. A role we don't know can do nothing. */
 export function workshopPermissions(member: { role_id: string | null; is_owner: boolean }, catalog: PermissionDefinition[]): PermissionMap {
-  if (member.is_owner || member.role_id === "role_seller_administration") return everything(catalog)
-  return WORKSHOP[member.role_id ?? ""] ?? {}
+  if (member.is_owner || member.role_id === "role_seller_administration") return withoutPlatformOrders(everything(catalog))
+  return withoutPlatformOrders(WORKSHOP[member.role_id ?? ""] ?? {})
 }
 
 /**

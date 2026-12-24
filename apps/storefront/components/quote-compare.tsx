@@ -23,9 +23,15 @@ export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones:
     setError("")
     try { await work() } catch (e) { setError((e as ApiError).message) } finally { setBusy(false) }
   }
-  const accept = (id: string) => run(async () => {
-    const order = await api<{ order_id: string }>(`me/quotes/${id}/accept`, { fulfilment })
-    router.push(`/orders/${order.order_id}?new=1`)
+  const accept = (id: string, seen_at: string) => run(async () => {
+    try {
+      const order = await api<{ order_id: string }>(`me/quotes/${id}/accept`, { fulfilment, seen_at })
+      router.push(`/orders/${order.order_id}?new=1`)
+    } catch (e) {
+      // The workshop may have changed the quote, so show it as it is now next to the message.
+      router.refresh()
+      throw e
+    }
   })
   const cancel = () => run(async () => { await api(`me/quote-requests/${request.id}/cancel`, {}); router.refresh() })
 
@@ -51,7 +57,7 @@ export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones:
               {w.quote.notes && <p>{w.quote.notes}</p>}
               {w.quote.status === "accepted" && <p className="tag good" style={{ justifySelf: "start" }}>You accepted this quote</p>}
               {open && w.quote.status === "sent" && (accepting === w.quote.id ? (
-                <form className="stack" onSubmit={(e) => { e.preventDefault(); void accept(w.quote!.id) }}>
+                <form className="stack" onSubmit={(e) => { e.preventDefault(); void accept(w.quote!.id, w.quote!.updated_at) }}>
                   <Fulfilment zones={zones} value={fulfilment} onChange={setFulfilment} />
                   <p className="notice">We'll call to confirm the job. The workshop starts once you've paid the deposit.</p>
                   {error && <p role="alert" className="error">{error}</p>}

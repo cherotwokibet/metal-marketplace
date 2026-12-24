@@ -25,7 +25,7 @@ export function SizePicker({ item, children, start }: Props) {
 
   const w = sized ? typedW : null
   const h = p.mode === "per_sqft" ? typedH : null
-  const result = estimate(p, w, h)
+  const result = estimate(p, w, h, (mm) => `${show(mm, unit)} ${unit}`)
   const category = item.categories[0]?.handle ?? ""
   const limits = (min: number | null, max: number | null) => (min && max ? `${show(min, unit)} to ${show(max, unit)} ${unit}` : "")
   const typed = p.mode === "per_sqft" ? w && h : w

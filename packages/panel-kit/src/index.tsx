@@ -5,12 +5,18 @@ import { createContext, type FormEvent, type ReactNode, useContext, useState } f
 
 export type Call = <T>(path: string, body?: object) => Promise<T>
 
+/** `whole` gives NaN for text it can't read. Stop there, so 1.500 is never saved as 2 shillings. */
+const wholeOnly = (_key: string, value: unknown) => {
+  if (Number.isNaN(value)) throw new Error("Type whole numbers only, like 1500 or 1,500")
+  return value
+}
+
 export function createCall(baseUrl: string, scope: "admin" | "vendor", headers: () => Promise<Record<string, string>>): Call {
   return async <T,>(path: string, body?: object) => {
     const res = await fetch(`${baseUrl.replace(/\/$/, "")}/${scope}/metal/${path}`, {
       method: body ? "POST" : "GET",
       headers: { ...(await headers()), "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
+      body: body && JSON.stringify(body, wholeOnly),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(data.message ?? "Something went wrong. Try again.")
@@ -55,8 +61,11 @@ export const day = (iso: string) =>
   new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
 export const dayTime = (iso: string) =>
   new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso))
-/** Form text to a whole number, or null when left empty. */
-export const whole = (text: string) => (text.trim() === "" ? null : Math.round(Number(text.replace(/,/g, ""))))
+/** Form text to a whole number, null when left empty, or NaN when it isn't a whole number. */
+export const whole = (text: string) => {
+  const clean = text.replace(/[,\s]/g, "")
+  return clean === "" ? null : /^\d+$/.test(clean) ? Number(clean) : NaN
+}
 
 /** Layout is inline because the panels ship ready-made CSS without every utility class. */
 export const Stack = ({ children, gap = 12 }: { children: ReactNode; gap?: number }) => <div style={{ display: "grid", gap, minWidth: 0 }}>{children}</div>

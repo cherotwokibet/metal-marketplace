@@ -4,7 +4,7 @@ import { useState } from "react"
 import { days, estimate, itemHref, kes } from "@/lib/format"
 import type { Item } from "@/lib/types"
 import { Icon, kindIcon } from "./icons"
-import { UnitSelect, useSize } from "./size-fields"
+import { show, UnitSelect, useSize } from "./size-fields"
 
 /** The first thing on the home page: pick something, type a size, see the price. */
 export function PriceCheck({ items }: { items: Item[] }) {
@@ -16,7 +16,7 @@ export function PriceCheck({ items }: { items: Item[] }) {
   const p = item.pricing
   const kind = item.categories[0]?.handle
   const h = p.mode === "per_sqft" ? size.h : null
-  const result = estimate(p, p.mode === "fixed" ? null : size.w, h)
+  const result = estimate(p, p.mode === "fixed" ? null : size.w, h, (mm) => `${show(mm, size.unit)} ${size.unit}`)
 
   /** A new item starts at a size it can be made in, so the price is there at once. */
   function choose(next: Item) {

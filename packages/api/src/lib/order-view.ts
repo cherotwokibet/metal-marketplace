@@ -83,7 +83,13 @@ export async function orderDetail(container: MedusaContainer, order: Desk, viewe
     events: events.map(({ from_status, to_status, actor, note, created_at }) => ({ from_status, to_status, actor, note: viewer === "buyer" && actor !== "buyer" && to_status === "confirmed" ? null : note, created_at })),
     payments: records.filter((r) => viewer === "admin" || !r.voided_at),
     // The deposit step follows the money, so nobody has to tick it and removing a wrong payment undoes it.
-    milestones: milestones.map((m) => (m.position === 0 && !m.done_at ? { ...m, done_at: depositPaidAt(records, m.amount, order.confirmed_at) } : m)),
+    // The last step is done when the order is marked ready or sent out.
+    milestones: milestones.map((m, i) => {
+      if (m.done_at) return m
+      if (m.position === 0) return { ...m, done_at: depositPaidAt(records, m.amount, order.confirmed_at) }
+      const ready = i === milestones.length - 1 && events.find((e) => ["ready_for_pickup", "out_for_delivery"].includes(e.to_status))
+      return ready ? { ...m, done_at: ready.created_at } : m
+    }),
     disputes,
     workshop_contact: profile
       ? { phone: profile.phone, till_number: profile.till_number, address: profile.address, opening_hours: profile.opening_hours, lat: profile.lat, lng: profile.lng }

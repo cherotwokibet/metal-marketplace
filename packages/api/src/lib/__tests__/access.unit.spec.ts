@@ -4,7 +4,7 @@ import type { PermissionDefinition } from "@mercurjs/types"
 import { allows, effectiveRole, METAL_PERMISSIONS, needed, planRoleChange, staffPermissions, STAFF_ROLES, workshopPermissions } from "../access"
 
 const core = (key: string, rights: PermissionDefinition["rights"] = ["view", "edit", "manage"]): PermissionDefinition => ({ key, group: key, surface: ["admin", "vendor"], rights })
-const catalog = [...METAL_PERMISSIONS, core("users"), core("api_keys"), core("products"), core("sellers"), core("members"), core("commission_lines", ["view"])]
+const catalog = [...METAL_PERMISSIONS, core("orders"), core("orders.refunds", ["view", "edit"]), core("payments"), core("customers"), core("users"), core("api_keys"), core("products"), core("sellers"), core("members"), core("commission_lines", ["view"])]
 const can = (role: (typeof STAFF_ROLES)[number], method: string, url: string) => {
   const need = needed("admin", method, url)
   return !!need && allows(staffPermissions(role, catalog), need.key, need.right)
@@ -69,6 +69,23 @@ describe("workshop roles", () => {
     expect(may("role_seller_support", "POST", "/quote-requests/q1/quote")).toBe(false)
     expect(may("role_seller_accounting", "POST", "/profile")).toBe(false)
     expect(may("something_new", "GET", "/orders")).toBe(false)
+  })
+})
+
+describe("the platform's own order pages", () => {
+  it("are closed to every workshop role, the owner included", () => {
+    for (const role_id of ["role_seller_administration", "role_seller_order_management", "role_seller_accounting", "role_seller_support"]) {
+      for (const is_owner of [true, false]) {
+        const map = workshopPermissions({ role_id, is_owner }, catalog)
+        for (const key of ["orders", "orders.refunds", "payments", "customers"]) expect([role_id, key, map[key]]).toEqual([role_id, key, undefined])
+      }
+    }
+  })
+  it("can be looked at by staff but not changed", () => {
+    for (const role of STAFF_ROLES) {
+      const map = staffPermissions(role, catalog)
+      expect([role, map.orders, map["orders.refunds"]]).toEqual([role, "view", undefined])
+    }
   })
 })
 

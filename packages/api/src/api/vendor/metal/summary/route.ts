@@ -14,7 +14,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const { desk, payments, pricing, quotes, workshops } = services(req.scope)
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const [orders, invites, { data: offers }, rules, disputes, [profile], ratings, commission] = await Promise.all([
-    desk.listDeskOrders({ seller_id, status: ORDER_STATUSES.filter((s) => s !== "placed") }, { order: { created_at: "ASC" }, take: 10_000 }),
+    desk.listDeskOrders({ seller_id, confirmed_at: { $ne: null } }, { order: { created_at: "ASC" }, take: 10_000 }),
     quotes.listQuoteInvites({ seller_id }, { take: 1000 }),
     query.graph({ entity: "offer", fields: ["id"], filters: { seller_id } }),
     pricing.listOfferPricings({ seller_id }, { take: 5000 }),

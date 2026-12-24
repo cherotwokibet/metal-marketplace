@@ -86,6 +86,7 @@ medusaIntegrationTestRunner({
       expect(await rate()).toEqual([450, 500])
       await ok("post", `/vendor/metal/pricing/${saved.offer_id}`, gates, { ...rule, rate: 520 })
       expect(await rate()).toEqual([450, 520])
+      expect((await call("post", `/vendor/metal/pricing/${saved.offer_id}`, gates, { ...rule, rate: 0 })).message).toMatch("above 0")
       expect((await call("post", `/vendor/metal/pricing/${saved.offer_id}`, windows, { ...rule, rate: 1 })).status).toBe(404)
     })
 
@@ -143,8 +144,9 @@ medusaIntegrationTestRunner({
       const { orders: [{ order_id: id }] } = await place(buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 1 }])
 
       expect((await ok("get", "/vendor/metal/orders", gates)).orders.some((o: Any) => o.order_id === id)).toBe(false)
-      expect((await move("vendor", gates, id, { to: "confirmed" })).message).toMatch("Only marketplace staff")
-      expect((await pay(gates, id, 100)).message).toMatch("Confirm the order")
+      expect((await move("vendor", gates, id, { to: "confirmed" })).status).toBe(404)
+      expect((await pay(gates, id, 100)).status).toBe(404)
+      expect((await call("post", `/admin/metal/orders/${id}/payments`, admin, { amount: 100, method: "cash", received_by: "Counter" })).message).toMatch("Confirm the order")
       expect((await move("admin", admin, id, { to: "confirmed", note: "Called" })).status).toBe(200)
       expect((await call("post", `/store/metal/me/orders/${id}/cancel`, buyer, { reason: "Changed my mind" })).status).toBe(400)
 
@@ -213,6 +215,7 @@ medusaIntegrationTestRunner({
       await move("admin", admin, id, { to: "confirmed" })
       await move("vendor", anchor, id, { to: "preparing" })
       expect((await move("vendor", anchor, id, { to: "out_for_delivery" })).message).toMatch("rider")
+      expect((await move("vendor", anchor, id, { to: "out_for_delivery", rider_name: "Rider", rider_phone: "zzz" })).message).toMatch("mobile number")
       const rider = { rider_name: "Rider", rider_phone: "0700000009" }
       await move("vendor", anchor, id, { to: "out_for_delivery", ...rider })
       expect((await move("vendor", anchor, id, { to: "delivery_failed", note: "Not home" })).order.status).toBe("delivery_failed")
@@ -248,7 +251,7 @@ medusaIntegrationTestRunner({
       const other = await signIn("0711000010")
       const { files: [file] } = await ok("post", "/store/metal/me/uploads", buyer, { files: [{ name: "sketch.png", data: PNG }] })
       const { request, workshops_asked } = await ok("post", "/store/metal/me/quote-requests", buyer, {
-        buyer_name: "Test Buyer", category: "gates", item_type: "Sliding gate", description: "4 m sliding gate. Call 0712345678",
+        buyer_name: "Test Buyer", category: "gates", item_type: "Sliding gate", description: "4 m sliding gate. Call 0712345678", finish: "Black, 0712 345 678",
         width_mm: 4000, height_mm: 2100, material: "Mild steel", site_address: "Elgon View", photos: [file.url],
       })
       expect(workshops_asked).toBe(3)
@@ -262,6 +265,7 @@ medusaIntegrationTestRunner({
       }
       const seen = (await ok("get", "/vendor/metal/quote-requests", gates)).requests.find((r: Any) => r.id === request.id)
       expect(seen).toMatchObject({ buyer_phone: null, buyer_name: "Test" })
+      expect(JSON.stringify(seen)).not.toMatch(/0712/)
       await ok("post", `/vendor/metal/quote-requests/${request.id}/messages`, gates, { body: "Call me on 0722 000 111" })
       const view = (await ok("get", `/store/metal/me/quote-requests/${request.id}`, buyer)).request
       expect(view.workshops).toHaveLength(3)
@@ -269,9 +273,12 @@ medusaIntegrationTestRunner({
       expect((await call("get", `/store/metal/me/quote-requests/${request.id}`, other)).status).toBe(404)
 
       const [a, b] = [gates, windows].map((h) => view.workshops.find((w: Any) => w.seller_id === h.headers["x-seller-id"]).quote)
-      const accept = (id: string, who = buyer) => call("post", `/store/metal/me/quotes/${id}/accept`, who, { fulfilment: { method: "pickup" } })
-      expect((await accept(a.id, other)).status).toBe(404)
-      const results = await Promise.all([accept(a.id), accept(b.id)])
+      const accept = (q: Any, who = buyer) => call("post", `/store/metal/me/quotes/${q.id}/accept`, who, { fulfilment: { method: "pickup" }, seen_at: q.updated_at })
+      expect((await accept(a, other)).status).toBe(404)
+      // A price that changed after the buyer opened the page can't be accepted unseen.
+      const old = { ...a, updated_at: new Date(+new Date(a.updated_at) - 1000).toISOString() }
+      expect((await accept(old)).message).toMatch("just changed this quote")
+      const results = await Promise.all([accept(a), accept(b)])
       expect(results.filter((r) => r.status === 201)).toHaveLength(1)
       const won = results.findIndex((r) => r.status === 201)
       const [winner, loser] = won === 0 ? [gates, windows] : [windows, gates]
@@ -291,8 +298,34 @@ medusaIntegrationTestRunner({
       const step = order.milestones.find((m: Any) => m.name === "Cutting")
       expect((await call("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: [] })).message).toMatch("photo")
       expect((await call("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: ["https://evil.example/x.png"] })).status).toBe(400)
+      const later = order.milestones.find((m: Any) => m.name === "Finishing")
+      expect((await move("vendor", winner, id, { to: "ready_for_pickup" })).message).toMatch('progress photos for "Cutting"')
+      expect((await call("post", `/vendor/metal/milestones/${order.milestones[0].id}`, winner, { photos: [file.url] })).message).toMatch("deposit is recorded")
+      expect((await call("post", `/vendor/metal/milestones/${later.id}`, winner, { photos: [file.url] })).message).toMatch('Finish "Cutting" first')
       const { files: [progress] } = await ok("post", "/vendor/metal/uploads", winner, { files: [{ name: "cut.png", data: PNG }] })
       expect((await ok("post", `/vendor/metal/milestones/${step.id}`, winner, { photos: [progress.url] })).milestone.done_at).toBeTruthy()
+      for (const name of ["Welding", "Finishing"]) {
+        await ok("post", `/vendor/metal/milestones/${order.milestones.find((m: Any) => m.name === name).id}`, winner, { photos: [progress.url] })
+      }
+      const ready = (await move("vendor", winner, id, { to: "ready_for_pickup" })).order
+      expect(ready.milestones.every((m: Any) => m.done_at)).toBe(true)
+      // The refund page asks buyers to report a wrong item before they give the code.
+      expect((await call("post", `/store/metal/me/orders/${id}/dispute`, buyer, { reason: "Wrong width" })).status).toBe(201)
+    })
+
+    it("keeps an order from its workshop until staff confirm it, on every route", async () => {
+      const buyer = await signIn("0711000020")
+      const line = { offer_id: item("window-frame-4x4").offer_id, quantity: 1 }
+      const { orders: [{ order_id: id }] } = await place(buyer, [line])
+      expect((await call("get", `/vendor/metal/orders/${id}`, anchor)).status).toBe(404)
+      for (const url of ["/vendor/orders", `/vendor/orders/${id}`, "/vendor/customers"]) expect([url, (await call("get", url, anchor)).status]).toEqual([url, 403])
+      expect((await call("post", `/vendor/orders/${id}/cancel`, anchor)).status).toBe(403)
+      expect((await call("post", `/admin/orders/${id}/cancel`, admin)).status).toBe(403)
+      expect((await call("get", `/admin/orders/${id}`, admin)).status).toBe(200)
+      // Cancelled before the call: the workshop never hears of it.
+      await ok("post", `/store/metal/me/orders/${id}/cancel`, buyer, { reason: "Changed my mind" })
+      expect(JSON.stringify(await ok("get", "/vendor/metal/orders", anchor))).not.toMatch(id)
+      expect((await call("get", `/vendor/metal/orders/${id}`, anchor)).status).toBe(404)
     })
 
     it("verifies a workshop only when every check is in, and keeps documents encrypted", async () => {

@@ -13,7 +13,7 @@ const label = (r: QuoteRequest) =>
 
 export default async function Quotes() {
   const data = await getMine<{ requests: QuoteRequest[] }>("quote-requests")
-  if (!data) return <div className="narrow"><SignIn why="See the quotes workshops have sent you." /></div>
+  if (!data) return <div className="stack narrow"><h1>My quote requests</h1><SignIn why="See the quotes workshops have sent you." /></div>
   return (
     <div className="stack narrow">
       <h1>My quote requests</h1>

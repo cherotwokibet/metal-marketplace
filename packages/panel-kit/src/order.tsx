@@ -24,7 +24,7 @@ export type OrderDetail = OrderRow & {
 const METHOD = { pickup: "Pickup", delivery: "Delivery", courier: "Courier" }
 export const PAID_BY: Record<string, string> = { cash: "Cash", mpesa_till: "M-Pesa till", counter: "At the counter" }
 
-const owing = (o: OrderRow) => (o.due <= 0 || o.status === "cancelled" ? "" : o.paid ? `, ${kes(o.due)} unpaid` : ", unpaid")
+const owing = (o: OrderRow) => (o.status === "cancelled" && o.paid ? `, give back ${kes(o.paid)}` : o.due <= 0 || o.status === "cancelled" ? "" : o.paid ? `, ${kes(o.due)} unpaid` : ", unpaid")
 
 export function OrderTable({ orders, onOpen, empty }: { orders: OrderRow[]; onOpen: (id: string) => void; empty: string }) {
   if (!orders.length) return <Text>{empty}</Text>
@@ -102,6 +102,11 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
         <Card title="Next step" note={o.status === "confirmed" && depositLeft > 0 ? `Record the deposit of ${kes(depositLeft)} below before work starts.` : undefined}>
           {!may("metal_orders", "edit") ? <Text>Your role can look at orders but not move them on.</Text> : moves.length ? <Moves order={o} moves={moves} role={role} /> : <Text>Marketplace staff handle the next step.</Text>}
         </Card>
+      )}
+      {o.status === "cancelled" && o.paid > 0 && (
+        <Card title={`Give ${kes(o.paid)} back to the buyer`} note={role === "admin"
+          ? "This order was cancelled after money was paid. Once the buyer has it back, someone who manages payments presses Remove beside the payment and writes how it was returned."
+          : "This order was cancelled after money was paid. Agree with marketplace staff how the buyer gets it back."} />
       )}
       {children}
       {role === "vendor" && may("metal_orders", "edit") && o.milestones.length > 0 && <Milestones order={o} />}
@@ -252,7 +257,7 @@ function Milestones({ order: o }: { order: OrderDetail }) {
             <Text size="small" weight="plus">{m.name}{m.amount > 0 && `, ${kes(m.amount)}`}: {m.done_at ? `done ${dayTime(m.done_at)}` : "not yet"}</Text>
             {m.note && <Text size="small">{m.note}</Text>}
             <Photos urls={m.photos} />
-            {m.id === current?.id && !["placed", "cancelled"].includes(o.status) && (
+            {m.id === current?.id && o.status === "preparing" && (
               <Form submit={`Finish "${m.name}"`} busy={act.isPending} onSubmit={() => act.mutate({
                 done: "Sent to the buyer",
                 run: async () => { await call(`milestones/${m.id}`, { photos: await uploadPhotos(call, files), note: f.values.note }); setFiles([]); f.reset() },

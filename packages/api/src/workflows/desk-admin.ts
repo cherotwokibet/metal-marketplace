@@ -40,13 +40,16 @@ export const saveZoneWorkflow = createWorkflow("save-delivery-zone", function (i
 
 export type OpenDisputeInput = { order_id: string; customer_id: string; reason: string; photos: string[] }
 
+const REPORTABLE = ["ready_for_pickup", "out_for_delivery", "delivery_failed", "completed"]
+
 const openDisputeStep = createStep(
   "open-dispute",
   async (input: OpenDisputeInput, { container }) => {
     const { desk } = services(container)
     const [order] = await desk.listDeskOrders({ order_id: input.order_id, customer_id: input.customer_id })
     if (!order) throw notFound("Order not found")
-    if (order.status !== "completed") throw notAllowed("You can report a problem once you have the item")
+    // The refund page tells buyers to report a wrong item before they give their code, so waiting orders count too.
+    if (!REPORTABLE.includes(order.status)) throw notAllowed("You can report a problem once the item is ready or on its way")
     if (order.warranty_until && new Date(order.warranty_until) < new Date()) throw notAllowed("The warranty on this order has ended")
     const [open] = await desk.listDisputes({ order_id: input.order_id, status: "open" })
     if (open) throw invalid("You already reported a problem with this order")
