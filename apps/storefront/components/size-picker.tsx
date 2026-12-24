@@ -8,7 +8,7 @@ import type { Item } from "@/lib/types"
 import { Drawing } from "./drawing"
 import { Quantity } from "./quantity"
 import { SaveButton } from "./save-button"
-import { show, UnitSelect, useSize } from "./size-fields"
+import { show, UnitPicker, useSize } from "./size-fields"
 
 type Props = { item: Item; children: ReactNode; start?: { width: number | null; height: number | null } }
 
@@ -73,9 +73,9 @@ export function SizePicker({ item, children, start }: Props) {
         <form id="buy" className="panel stack" onSubmit={(e) => { e.preventDefault(); add() }}>
           {sized && (
             <>
-              <div className="between">
+              <div className="between" style={{ alignItems: "center" }}>
                 <h2>Your size</h2>
-                <div><UnitSelect id="unit" unit={unit} onChange={setUnit} /></div>
+                <UnitPicker name="unit" unit={unit} onChange={setUnit} />
               </div>
               <div className={p.mode === "per_sqft" ? "pair" : ""} style={{ alignItems: "start" }}>
                 {size("width", p.mode === "per_metre" ? "Length" : "Width", width, setWidth, p.min_width_mm, p.max_width_mm)}

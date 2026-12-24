@@ -11,6 +11,10 @@ export const JOBS = [
   { job: "roof-trusses", name: "Roof trusses", note: "Made in the workshop, lifted into place", category: "structures", tell: "Steel roof trusses. Span between the walls and the kind of roof sheets:" },
 ] as const
 
+/** Shorter names for the picture buttons, where a long name would not fit on a phone. */
+const SHORT_NAMES: Record<string, string> = { grills: "Grills", accessories: "Brackets", structures: "Structures" }
+export const shortName = (c: { handle: string; name: string }) => SHORT_NAMES[c.handle] ?? c.name
+
 /** Names for kinds of work that have no item in the shop, so nothing else tells us their name. */
 export const WORK_NAMES: Record<string, string> = {
   windows: "Windows", doors: "Doors", gates: "Gates", grills: "Window grills", "curtain-rods": "Curtain rods",
