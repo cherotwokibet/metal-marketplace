@@ -1,8 +1,8 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
-import { api, ApiError, uploadPhotos } from "@/lib/client"
-import { PhotoPicker } from "./photo-picker"
+import { api, type ApiError } from "@/lib/client"
+import { MediaPicker, nothingPicked } from "./media-picker"
 import { SignIn } from "./sign-in"
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 export function QuoteForm({ categories, signedIn, start }: Props) {
   const router = useRouter()
   const [ready, setReady] = useState(signedIn)
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState(nothingPicked)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -30,7 +30,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
         buyer_name: text("buyer_name"), category: text("category"), item_type: text("item_type"), description: text("description"),
         width_mm: number("width_mm"), height_mm: number("height_mm"), quantity: number("quantity") ?? 1,
         material: text("material"), finish: text("finish"), site_address: text("site_address"), needed_by: text("needed_by") || null,
-        photos: files.length ? await uploadPhotos(files) : [],
+        photos: files.files,
       })
       router.push(`/quotes/${request.id}?new=1`)
     } catch (e) {
@@ -76,12 +76,12 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
             </div>
           </div>
           <div className="field"><label htmlFor="finish">Finish or colour <span className="hint">Optional</span></label><input id="finish" name="finish" maxLength={60} placeholder="Black gloss paint" /></div>
-          <PhotoPicker files={files} onChange={setFiles} />
+          <MediaPicker onChange={setFiles} label="Pictures and videos of the design you want" hint="A photo of one you like, a sketch, or a video of the place it goes." />
           <div className="field"><label htmlFor="site_address">Where is it for?</label><input id="site_address" name="site_address" required maxLength={300} placeholder="Estate or road, and town" /></div>
           <div className="field"><label htmlFor="needed_by">Needed by <span className="hint">Optional</span></label><input id="needed_by" name="needed_by" type="date" min={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())} /></div>
           <div className="field"><label htmlFor="buyer_name">Your name</label><input id="buyer_name" name="buyer_name" autoComplete="name" required maxLength={80} /></div>
           {error && <p role="alert" className="error">{error}</p>}
-          <button className="btn wide" disabled={busy}>{busy ? "Sending…" : "Send to workshops"}</button>
+          <button className="btn wide" disabled={busy || files.busy}>{busy ? "Sending…" : files.busy ? "Waiting for your files…" : "Send to workshops"}</button>
         </form>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { Card, DayBars, Facts, greeting, kes, Line, ListCard, Load, OrderStatus, Progress, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, Waiting } from "@acme/panel-kit"
+import { type Agreement, AgreementBadge, Card, DayBars, Facts, greeting, kes, Line, ListCard, Load, OrderStatus, Progress, Stack, Stages, Stat, Stats, type Status, TwoColumns, useData, useMay, Waiting } from "@acme/panel-kit"
 import { CurrencyDollar, DocumentText, ExclamationCircle, House, ShoppingCart, Tag } from "@medusajs/icons"
 import { Button, Heading } from "@medusajs/ui"
 import type { RouteConfig } from "@mercurjs/dashboard-sdk"
@@ -7,10 +7,10 @@ import { withCall } from "../../lib/metal"
 
 export const config: RouteConfig = { label: "Today", icon: House, rank: 0 }
 
-type Order = { order_id: string; display_no: number; status: Status; total: number; created_at: string }
+type Order = { order_id: string; display_no: number; status: Status; total: number; created_at: string; agreement?: Agreement }
 type Summary = {
   verified: boolean; rating: { average: number; count: number } | null; counts: Partial<Record<Status, number>>
-  to_start: Order[]; in_hand: Order[]
+  to_start: Order[]; in_hand: Order[]; to_reply: (Order & { waiting_since: string })[]
   to_quote: { count: number; oldest: { id: string; item_type: string; quantity: number; created_at: string }[] }
   problems_to_answer: number; items_without_price: number; still_to_collect: number; commission_owed: number
   on_open_orders: { expected: number; received: number }; sales_by_day: { day: string; value: number }[]
@@ -21,7 +21,7 @@ function Today() {
   const query = useData<Summary>("summary")
   const go = useNavigate()
   const may = useMay()
-  const order = (o: Order) => <Line code={`#${o.display_no}`} title={kes(o.total)} note={<OrderStatus status={o.status} />} end={<Waiting since={o.created_at} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />
+  const order = (o: Order) => <Line code={`#${o.display_no}`} title={kes(o.total)} note={<><OrderStatus status={o.status} /> {o.agreement && <AgreementBadge order={{ status: o.status, agreement: o.agreement }} />}</>} end={<Waiting since={o.created_at} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />
   return (
     <Load query={query}>
       {(s) => (
@@ -37,7 +37,12 @@ function Today() {
           </Stats>
           <TwoColumns>
             <>
-              <ListCard title="Start these" note="Confirmed with the buyer. You can start cutting." all="All orders" onAll={() => go("/metal-orders")} rows={s.to_start} empty="No new orders. They show up here once we've confirmed them with the buyer.">{order}</ListCard>
+              {s.to_reply.length > 0 && (
+                <ListCard title="Buyers waiting for a reply" rows={s.to_reply} empty="">
+                  {(o) => <Line code={`#${o.display_no}`} title="New message" note={<OrderStatus status={o.status} />} end={<Waiting since={o.waiting_since} />} onOpen={() => go(`/metal-orders/${o.order_id}`)} />}
+                </ListCard>
+              )}
+              <ListCard title="Start these" note="Confirmed with the buyer. Where it says so, agree the job sheet before you cut." all="All orders" onAll={() => go("/metal-orders")} rows={s.to_start} empty="No new orders. They show up here once we've confirmed them with the buyer.">{order}</ListCard>
               {may("metal_quotes") && (
                 <ListCard title="Send a price" note="The first good price often wins." all="All requests" onAll={() => go("/quote-requests")} rows={s.to_quote.oldest} empty="No requests are waiting for you.">
                   {(r) => <Line code={`${r.quantity} ×`} title={r.item_type} end={<Waiting since={r.created_at} />} onOpen={() => go("/quote-requests")} />}

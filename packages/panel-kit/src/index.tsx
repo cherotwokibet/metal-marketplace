@@ -3,7 +3,7 @@ import { Button, Container, Heading, Label, StatusBadge, Text, toast } from "@me
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, type FormEvent, type ReactNode, useContext, useState } from "react"
 
-export type Call = <T>(path: string, body?: object) => Promise<T>
+export type Call = <T>(path: string, body?: object | Blob) => Promise<T>
 
 /** `whole` gives NaN for text it can't read. Stop there, so 1.500 is never saved as 2 shillings. */
 const wholeOnly = (_key: string, value: unknown) => {
@@ -12,13 +12,15 @@ const wholeOnly = (_key: string, value: unknown) => {
 }
 
 export function createCall(baseUrl: string, scope: "admin" | "vendor", headers: () => Promise<Record<string, string>>): Call {
-  return async <T,>(path: string, body?: object) => {
+  return async <T,>(path: string, body?: object | Blob) => {
+    const file = body instanceof Blob
     const res = await fetch(`${baseUrl.replace(/\/$/, "")}/${scope}/metal/${path}`, {
       method: body ? "POST" : "GET",
-      headers: { ...(await headers()), "Content-Type": "application/json" },
-      body: body && JSON.stringify(body, wholeOnly),
+      headers: { ...(await headers()), "Content-Type": file ? "application/octet-stream" : "application/json" },
+      body: file ? body : body && JSON.stringify(body, wholeOnly),
     })
     const data = await res.json().catch(() => ({}))
+    if (res.status === 413) throw new Error("That file is too big. Send a shorter video.")
     if (!res.ok) throw new Error(data.message ?? "Something went wrong. Try again.")
     return data as T
   }
@@ -234,10 +236,45 @@ export function waited(iso: string) {
 
 export const Phone = ({ number }: { number: string }) => <a href={`tel:${number}`} className="text-ui-fg-interactive">{number}</a>
 
+export const isVideo = (url: string) => /\.(mp4|mov|webm)$/i.test(url)
+
 export const Photos = ({ urls }: { urls: string[] | null | undefined }) =>
   urls?.length ? (
-    <Row>{urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Open full size" style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 6 }} /></a>)}</Row>
+    <Row>{urls.map((u) => isVideo(u)
+      ? <video key={u} src={u} controls playsInline preload="metadata" aria-label="Video" style={{ width: 220, height: 140, background: "#15191c", borderRadius: 6 }} />
+      : <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Open full size" style={{ width: 88, height: 88, objectFit: "cover", borderRadius: 6 }} /></a>)}</Row>
   ) : null
+
+/** Pictures and videos that are already there, to put in order or take away. */
+export const PickPhotos = ({ urls, onChange, order }: { urls: string[]; onChange: (urls: string[]) => void; order?: boolean }) =>
+  urls.length ? (
+    <ul className="mk-thumbs">
+      {urls.map((u, i) => (
+        <li key={u}>
+          <Photos urls={[u]} />
+          <Row>
+            {order && i > 0 && <Button size="small" type="button" variant="transparent" onClick={() => onChange([u, ...urls.filter((x) => x !== u)])}>Show first<span className="sr-only">, file {i + 1}</span></Button>}
+            <Button size="small" type="button" variant="transparent" onClick={() => onChange(urls.filter((x) => x !== u))}>Remove<span className="sr-only"> file {i + 1}</span></Button>
+          </Row>
+        </li>
+      ))}
+    </ul>
+  ) : null
+
+/** The pictures and videos of one item. Each change is saved with the form's button. */
+export function MediaForm({ media, max = 12, save, onDone }: { media: string[]; max?: number; save: (media: string[]) => Promise<unknown>; onDone: () => void }) {
+  const call = useCall()
+  const act = useAction()
+  const [urls, setUrls] = useState(media)
+  const [files, setFiles] = useState<File[]>([])
+  return (
+    <Form submit="Save pictures" busy={act.isPending} extra={<Button size="small" variant="transparent" type="button" onClick={onDone}>Cancel</Button>}
+      onSubmit={() => act.mutate({ done: "Pictures saved", run: async () => { await save([...urls, ...(await uploadFiles(call, files))]); onDone() } })}>
+      <PickPhotos urls={urls} onChange={setUrls} order />
+      <FilePicker label="Add pictures or videos" media max={max - urls.length} onChange={setFiles} />
+    </Form>
+  )
+}
 
 const asDataUrl = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -260,14 +297,24 @@ export async function readFile(file: File): Promise<{ name: string; data: string
   return { name, data: canvas.toDataURL("image/jpeg", 0.82) }
 }
 
-export async function uploadPhotos(call: Call, files: File[]): Promise<string[]> {
-  if (!files.length) return []
-  const { files: stored } = await call<{ files: { url: string }[] }>("uploads", { files: await Promise.all(files.map(readFile)) })
-  return stored.map((f) => f.url)
+export const MAX_VIDEO_MB = 40
+
+/** Sends pictures and videos, and gives back their addresses in the same order. */
+export async function uploadFiles(call: Call, files: File[]): Promise<string[]> {
+  if (files.some((f) => f.type.startsWith("video/") && f.size > MAX_VIDEO_MB * 1024 * 1024)) throw new Error(`A video can be up to ${MAX_VIDEO_MB} MB. Send a shorter one.`)
+  const urls: string[] = []
+  for (const file of files) {
+    urls.push(file.type.startsWith("video/")
+      ? (await call<{ file: { url: string } }>("uploads/video", file)).file.url
+      : (await call<{ files: { url: string }[] }>("uploads", { files: [await readFile(file)] })).files[0].url)
+  }
+  return urls
 }
 
-export const FilePicker = ({ label, onChange, accept = "image/*" }: { label: string; onChange: (files: File[]) => void; accept?: string }) => (
-  <Field label={label}><input type="file" multiple accept={accept} className="txt-compact-small" style={{ maxWidth: "100%" }} onChange={(e) => onChange([...(e.target.files ?? [])].slice(0, 8))} /></Field>
+export const FilePicker = ({ label, onChange, media, max = 8, accept = media ? "image/*,video/*" : "image/*" }: {
+  label: string; onChange: (files: File[]) => void; accept?: string; media?: boolean; max?: number
+}) => max < 1 ? null : (
+  <Field label={label} hint={media ? `Up to ${max} ${max === 1 ? "file" : "files"}. Videos up to ${MAX_VIDEO_MB} MB.` : undefined}><input type="file" multiple accept={accept} className="txt-compact-small" style={{ maxWidth: "100%" }} onChange={(e) => onChange([...(e.target.files ?? [])].slice(0, max))} /></Field>
 )
 
 export type Status = "placed" | "confirmed" | "preparing" | "ready_for_pickup" | "out_for_delivery" | "completed" | "cancelled" | "delivery_failed"
@@ -298,4 +345,5 @@ export function useForm<T extends Record<string, string>>(initial: T) {
   }
 }
 
+export * from "./job"
 export * from "./order"

@@ -67,7 +67,7 @@ export function Fulfilment({ zones, value, onChange }: { zones: Zone[]; value: F
         </>
       )}
       <div className="field">
-        <label htmlFor="note">Anything we should know? <span className="hint">Optional</span></label>
+        <label htmlFor="note">Anything we should know about collecting or delivery? <span className="hint">Optional</span></label>
         <input id="note" maxLength={500} value={value.note} onChange={(e) => set({ note: e.target.value })} />
       </div>
     </div>

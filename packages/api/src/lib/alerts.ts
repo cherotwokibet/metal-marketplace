@@ -10,7 +10,7 @@ export type Alert = { name: string; params: string[]; text: string }
 
 type OrderInfo = {
   display_no: number; total: number; due: number; code: string; workshop: string
-  address: string | null; rider_name: string | null; rider_phone: string | null; cancel_reason: string | null; link: string
+  address: string | null; rider_name: string | null; rider_phone: string | null; cancel_reason: string | null; to_agree: boolean; link: string
 }
 
 export const alerts = {
@@ -18,7 +18,10 @@ export const alerts = {
     name: "order_placed", params: [String(o.display_no), kes(o.total)],
     text: `We have your order #${o.display_no} for ${kes(o.total)}. We'll call you shortly to confirm it. ${o.link}`,
   }),
-  confirmed: (o: OrderInfo): Alert => ({
+  confirmed: (o: OrderInfo): Alert => (o.to_agree ? {
+    name: "order_confirmed_to_agree", params: [String(o.display_no), o.workshop],
+    text: `Order #${o.display_no} is confirmed. ${o.workshop} will send you a job sheet to check. Work starts once you agree to it. ${o.link}`,
+  } : {
     name: "order_confirmed", params: [String(o.display_no), o.workshop],
     text: `Order #${o.display_no} is confirmed. ${o.workshop} will start on it. ${o.link}`,
   }),
@@ -61,6 +64,26 @@ export const alerts = {
   workshop_order_confirmed: (displayNo: number, link: string): Alert => ({
     name: "workshop_order_confirmed", params: [String(displayNo)],
     text: `Order #${displayNo} is confirmed with the buyer. Start preparing it: ${link}`,
+  }),
+  workshop_order_to_agree: (displayNo: number, link: string): Alert => ({
+    name: "workshop_order_to_agree", params: [String(displayNo)],
+    text: `Order #${displayNo} is confirmed. Send the buyer a job sheet to agree before you start: ${link}`,
+  }),
+  job_sheet_sent: (o: OrderInfo): Alert => ({
+    name: "job_sheet_sent", params: [String(o.display_no), o.workshop, o.link],
+    text: `${o.workshop} sent the job sheet for order #${o.display_no}. Check it and agree, or ask for changes: ${o.link}`,
+  }),
+  workshop_sheet_agreed: (displayNo: number, link: string): Alert => ({
+    name: "workshop_sheet_agreed", params: [String(displayNo)],
+    text: `The buyer agreed to the job sheet for order #${displayNo}: ${link}`,
+  }),
+  workshop_sheet_changes: (displayNo: number, link: string): Alert => ({
+    name: "workshop_sheet_changes", params: [String(displayNo)],
+    text: `The buyer wants changes to the job sheet for order #${displayNo}: ${link}`,
+  }),
+  new_message: (displayNo: number, from: string, link: string): Alert => ({
+    name: "order_message", params: [String(displayNo), from, link],
+    text: `New message from ${from} about order #${displayNo}: ${link}`,
   }),
   workshop_dispute: (displayNo: number, link: string): Alert => ({
     name: "workshop_dispute", params: [String(displayNo)],

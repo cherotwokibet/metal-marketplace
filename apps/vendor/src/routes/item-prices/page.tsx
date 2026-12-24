@@ -1,4 +1,4 @@
-import { Card, Columns, Field, Form, kes, Load, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
+import { Card, Columns, Field, Form, kes, Load, MediaForm, Photos, Row, Select, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { Tag } from "@medusajs/icons"
 import { Badge, Button, Input, Text } from "@medusajs/ui"
 import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
@@ -10,10 +10,10 @@ export const handle: RouteHandle = { permissions: "metal_prices:view" }
 
 type Mode = "fixed" | "per_sqft" | "per_metre"
 type Offer = {
-  offer_id: string; sku: string; title: string; status: string | null
+  offer_id: string; sku: string; title: string; status: string | null; shared_media: string[]
   rule: {
     mode: Mode; rate: number; min_charge: number; min_width_mm: number | null; max_width_mm: number | null; min_height_mm: number | null; max_height_mm: number | null
-    size_class: string; lead_time_days: number; material: string | null; gauge: string | null; finish: string | null
+    size_class: string; lead_time_days: number; material: string | null; gauge: string | null; finish: string | null; media: string[] | null
   } | null
 }
 type Addable = { variant_id: string; title: string }
@@ -24,6 +24,7 @@ function Prices() {
   const call = useCall()
   const query = useData<{ offers: Offer[]; addable: Addable[] }>("pricing")
   const [editing, setEditing] = useState("")
+  const [picturing, setPicturing] = useState("")
   const [adding, setAdding] = useState("")
   return (
     <Load query={query}>
@@ -41,6 +42,14 @@ function Prices() {
                   </Stack>
                   {editing !== o.offer_id && may("metal_prices", "edit") && <Button size="small" variant="secondary" onClick={() => setEditing(o.offer_id)}>{o.rule ? "Edit" : "Set a price"}<span className="sr-only"> {o.title}</span></Button>}
                 </Row>
+                {o.rule && picturing !== o.offer_id && (
+                  <Stack gap={6}>
+                    <Photos urls={o.rule.media?.length ? o.rule.media : o.shared_media} />
+                    <Text size="small" className="text-ui-fg-subtle">{o.rule.media?.length ? "Your own pictures. Buyers see these first." : "Buyers see the shop's pictures. Add photos and a video of your own work."}</Text>
+                    {may("metal_prices", "edit") && <Row><Button size="small" variant="secondary" onClick={() => setPicturing(o.offer_id)}>{o.rule.media?.length ? "Change your pictures" : "Add your pictures"}<span className="sr-only"> of {o.title}</span></Button></Row>}
+                  </Stack>
+                )}
+                {picturing === o.offer_id && <MediaForm media={o.rule?.media ?? []} save={(media) => call(`pricing/${o.offer_id}/media`, { media })} onDone={() => setPicturing("")} />}
                 {editing === o.offer_id && <PriceForm rule={o.rule} save={(rule) => call(`pricing/${o.offer_id}`, rule)} onDone={() => setEditing("")} />}
               </Stack>
             ))}

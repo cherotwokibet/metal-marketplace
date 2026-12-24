@@ -32,6 +32,10 @@ export default defineMiddlewares({
     { matcher: "/store/metal/me/uploads", method: ["POST"], bodyParser: photos },
     { matcher: "/vendor/metal/uploads", method: ["POST"], bodyParser: photos },
     { matcher: "/admin/metal/uploads", method: ["POST"], bodyParser: photos },
+    // Videos are read as they arrive. See `storeVideo`.
+    { matcher: "/store/metal/me/uploads/video", method: ["POST"], bodyParser: false },
+    { matcher: "/vendor/metal/uploads/video", method: ["POST"], bodyParser: false },
+    { matcher: "/admin/metal/uploads/video", method: ["POST"], bodyParser: false },
     { matcher: "/admin/metal/workshops/:seller_id/documents", method: ["POST"], bodyParser: photos },
   ],
 })

@@ -1,7 +1,7 @@
 import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, emitEventStep, releaseLockStep } from "@medusajs/medusa/core-flows"
 import { MercurModules } from "@mercurjs/types"
-import { assertTrialLimits, sizeLabel, zoneFor, type OrderDraft } from "../lib/basket"
+import { assertTrialLimits, design, sizeLabel, zoneFor, type OrderDraft } from "../lib/basket"
 import { deliveryFee, type SizeClass } from "../lib/delivery"
 import { invalid, notAllowed, notFound } from "../lib/errors"
 import { MetalEvents } from "../lib/events"
@@ -162,7 +162,8 @@ const draftFromQuoteStep = createStep("draft-from-quote", async (input: AcceptQu
       title: request.item_type, subtitle: sizeLabel(request.width_mm, request.height_mm), quantity: 1, unit_price: quote.total,
       metadata: {
         pieces: request.quantity, material: request.material, gauge: request.gauge, finish: request.finish,
-        width_mm: request.width_mm, height_mm: request.height_mm, quote_lines: quote.lines,
+        width_mm: request.width_mm, height_mm: request.height_mm, quote_lines: quote.lines, lead_time_days: quote.lead_time_days,
+        ...design(request.description, request.photos as unknown as string[] | null),
       },
     }],
     items_total: quote.total, size_class: quote.size_class, delivery_fee: fee ?? 0, delivery_fee_pending: fee === null,

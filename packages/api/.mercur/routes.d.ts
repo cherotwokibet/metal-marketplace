@@ -541,6 +541,8 @@ export type Routes = {
             };
             orders: typeof import("../src/api/admin/metal/orders/route") & {
                 $id: typeof import("../src/api/admin/metal/orders/[id]/route") & {
+                    jobSheet: typeof import("../src/api/admin/metal/orders/[id]/job-sheet/route");
+                    messages: typeof import("../src/api/admin/metal/orders/[id]/messages/route");
                     move: typeof import("../src/api/admin/metal/orders/[id]/move/route");
                     newCode: typeof import("../src/api/admin/metal/orders/[id]/new-code/route");
                     payments: typeof import("../src/api/admin/metal/orders/[id]/payments/route");
@@ -555,7 +557,9 @@ export type Routes = {
                 $id: typeof import("../src/api/admin/metal/staff/[id]/route");
             };
             summary: typeof import("../src/api/admin/metal/summary/route");
-            uploads: typeof import("../src/api/admin/metal/uploads/route");
+            uploads: typeof import("../src/api/admin/metal/uploads/route") & {
+                video: typeof import("../src/api/admin/metal/uploads/video/route");
+            };
             workshops: typeof import("../src/api/admin/metal/workshops/route") & {
                 $sellerId: typeof import("../src/api/admin/metal/workshops/[seller_id]/route") & {
                     documents: typeof import("../src/api/admin/metal/workshops/[seller_id]/documents/route") & {
@@ -741,6 +745,8 @@ export type Routes = {
                     $id: typeof import("../src/api/store/metal/me/orders/[id]/route") & {
                         cancel: typeof import("../src/api/store/metal/me/orders/[id]/cancel/route");
                         dispute: typeof import("../src/api/store/metal/me/orders/[id]/dispute/route");
+                        jobSheet: typeof import("../src/api/store/metal/me/orders/[id]/job-sheet/route");
+                        messages: typeof import("../src/api/store/metal/me/orders/[id]/messages/route");
                         review: typeof import("../src/api/store/metal/me/orders/[id]/review/route");
                     };
                 };
@@ -755,7 +761,9 @@ export type Routes = {
                         accept: typeof import("../src/api/store/metal/me/quotes/[id]/accept/route");
                     };
                 };
-                uploads: typeof import("../src/api/store/metal/me/uploads/route");
+                uploads: typeof import("../src/api/store/metal/me/uploads/route") & {
+                    video: typeof import("../src/api/store/metal/me/uploads/video/route");
+                };
             };
             phone: {
                 request: typeof import("../src/api/store/metal/phone/request/route");
@@ -1076,6 +1084,8 @@ export type Routes = {
             };
             orders: typeof import("../src/api/vendor/metal/orders/route") & {
                 $id: typeof import("../src/api/vendor/metal/orders/[id]/route") & {
+                    jobSheet: typeof import("../src/api/vendor/metal/orders/[id]/job-sheet/route");
+                    messages: typeof import("../src/api/vendor/metal/orders/[id]/messages/route");
                     move: typeof import("../src/api/vendor/metal/orders/[id]/move/route");
                     payments: typeof import("../src/api/vendor/metal/orders/[id]/payments/route");
                 };
@@ -1091,7 +1101,9 @@ export type Routes = {
                 };
             };
             summary: typeof import("../src/api/vendor/metal/summary/route");
-            uploads: typeof import("../src/api/vendor/metal/uploads/route");
+            uploads: typeof import("../src/api/vendor/metal/uploads/route") & {
+                video: typeof import("../src/api/vendor/metal/uploads/video/route");
+            };
         };
     };
 };

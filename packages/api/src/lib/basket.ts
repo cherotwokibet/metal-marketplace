@@ -6,7 +6,10 @@ import type { DeliveryMethod } from "./order-status"
 import { unitPrice } from "./pricing"
 import { services } from "./services"
 
-export type BasketLine = { offer_id: string; quantity: number; width_mm?: number | null; height_mm?: number | null }
+export type BasketLine = {
+  offer_id: string; quantity: number; width_mm?: number | null; height_mm?: number | null
+  design_note?: string | null; design_files?: string[]
+}
 
 export type OrderDraft = {
   seller_id: string
@@ -42,6 +45,14 @@ export async function zoneFor(container: MedusaContainer, method: DeliveryMethod
   return zone
 }
 
+/** Kept on the order line, so the workshop sees the wish beside the item it is about. */
+export const design = (note?: string | null, files?: string[] | null) => ({
+  ...(note ? { design_note: note } : {}), ...(files?.length ? { design_files: files } : {}),
+})
+const hasDesign = (d: OrderDraft) => d.items.some((i) => i.metadata.design_note || i.metadata.design_files)
+/** A custom job, or a shop item with a wish of the buyer's own, is agreed in writing before work starts. */
+export const needsAgreement = (d: OrderDraft) => d.kind === "custom" || hasDesign(d)
+
 /** Splits a basket into one priced draft per workshop. Prices never come from the browser. */
 export async function priceBasket(
   container: MedusaContainer,
@@ -67,7 +78,7 @@ export async function priceBasket(
     draft.items.push({
       title: item.title, subtitle: sizeLabel(width, height), quantity: line.quantity, unit_price: price,
       product_id: item.product_id, variant_id: item.variant_id, offer_id: item.offer_id, thumbnail: item.thumbnail,
-      metadata: { width_mm: width ?? null, height_mm: height ?? null, material: item.material, gauge: item.gauge, finish: item.finish },
+      metadata: { width_mm: width ?? null, height_mm: height ?? null, material: item.material, gauge: item.gauge, finish: item.finish, ...design(line.design_note, line.design_files) },
     })
     draft.items_total += price * line.quantity
     draft.classes.push(item.size_class)
@@ -82,7 +93,7 @@ export async function priceBasket(
 }
 
 /** New workshops take smaller orders until the trial period ends. */
-export async function assertTrialLimits(container: MedusaContainer, drafts: OrderDraft[]) {
+export async function assertTrialLimits(container: MedusaContainer, drafts: Pick<OrderDraft, "seller_id" | "items_total">[]) {
   const profiles = await services(container).workshops.listWorkshopProfiles({ seller_id: drafts.map((d) => d.seller_id) })
   for (const d of drafts) {
     const p = profiles.find((x) => x.seller_id === d.seller_id)

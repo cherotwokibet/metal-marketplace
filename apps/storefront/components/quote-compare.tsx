@@ -59,7 +59,7 @@ export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones:
               {open && w.quote.status === "sent" && (accepting === w.quote.id ? (
                 <form className="stack" onSubmit={(e) => { e.preventDefault(); void accept(w.quote!.id, w.quote!.updated_at) }}>
                   <Fulfilment zones={zones} value={fulfilment} onChange={setFulfilment} />
-                  <p className="notice">We'll call to confirm the job. The workshop starts once you've paid the deposit.</p>
+                  <p className="notice">We'll call to confirm the job. Then the workshop writes a job sheet with every detail. Work starts once you agree to it and pay the deposit.</p>
                   {error && <p role="alert" className="error">{error}</p>}
                   <div className="row"><button className="btn" disabled={busy}>Accept this quote</button><button type="button" className="link" onClick={() => setAccepting("")}>Go back</button></div>
                 </form>

@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { parse } from "../../../../lib/errors"
+import { productMedia } from "../../../../lib/media"
 import { newOffer } from "../../../../lib/schemas"
 import { services } from "../../../../lib/services"
 import { sellerOf } from "../../../../lib/vendor"
@@ -8,7 +9,7 @@ import { sellItemWorkflow } from "../../../../workflows/sell-item"
 
 type Row = {
   id: string; sku: string
-  product: { title: string; thumbnail: string | null; status: string } | null
+  product: { title: string; thumbnail: string | null; status: string; images: { url: string; rank: number | null }[] | null; metadata: Record<string, unknown> | null } | null
   variant_id: string
 }
 type Product = { title: string; variants: { id: string; title: string }[] | null }
@@ -18,7 +19,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "offer",
-    fields: ["id", "sku", "product.title", "product.thumbnail", "product.status", "variant_id"],
+    fields: ["id", "sku", "product.title", "product.thumbnail", "product.images.url", "product.images.rank", "product.metadata", "product.status", "variant_id"],
     filters: { seller_id },
   })
   const { data: products } = await query.graph({
@@ -29,6 +30,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     offers: (data as unknown as Row[]).map((o) => ({
       offer_id: o.id, sku: o.sku, title: o.product?.title ?? o.sku, thumbnail: o.product?.thumbnail ?? null,
       status: o.product?.status ?? null,
+      shared_media: o.product ? productMedia(o.product) : [],
       rule: rules.find((r) => r.offer_id === o.id) ?? null,
     })),
     /** Items in the shared catalogue that this workshop doesn't sell yet. */

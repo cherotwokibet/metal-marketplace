@@ -2,6 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { lastDays } from "../../../../lib/last-days"
 import { ORDER_STATUSES } from "../../../../lib/order-status"
+import { orderRows, waitingForReply } from "../../../../lib/order-view"
 import { ratingsBySeller } from "../../../../lib/ratings"
 import { services } from "../../../../lib/services"
 import { sellerOf } from "../../../../lib/vendor"
@@ -32,12 +33,15 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const received = live.length ? await payments.listPaymentRecords({ order_id: live.map((o) => o.order_id), voided_at: null }, { take: 10_000 }) : []
   const month = Date.now() - 30 * 86_400_000
   const done = orders.filter((o) => o.status === "completed" && o.completed_at && +new Date(o.completed_at) > month)
-  const row = (o: (typeof orders)[number]) => ({ order_id: o.order_id, display_no: o.display_no, status: o.status, method: o.method, total: o.total, created_at: o.created_at })
+  const waiting = await waitingForReply(req.scope, orders)
+  const toStart = await orderRows(req.scope, orders.filter((o) => o.status === "confirmed").slice(0, 5))
+  const row = (o: Pick<(typeof orders)[number], "order_id" | "display_no" | "status" | "method" | "total" | "created_at">) => ({ order_id: o.order_id, display_no: o.display_no, status: o.status, method: o.method, total: o.total, created_at: o.created_at })
   res.json({
     verified: !!profile?.verified_at,
     rating: ratings.get(seller_id) ?? null,
     counts: Object.fromEntries(ORDER_STATUSES.filter((s) => s !== "placed").map((s) => [s, orders.filter((o) => o.status === s).length])),
-    to_start: orders.filter((o) => o.status === "confirmed").slice(0, 5).map(row),
+    to_start: toStart.map((o) => ({ ...row(o), agreement: o.agreement })),
+    to_reply: orders.filter((o) => waiting.has(o.order_id)).map((o) => ({ ...row(o), waiting_since: waiting.get(o.order_id) })),
     in_hand: live.filter((o) => o.status !== "confirmed").slice(0, 5).map(row),
     to_quote: { count: unquoted.length, oldest: unquoted.slice(0, 5).map((r) => ({ id: r.id, display_id: r.display_id, item_type: r.item_type, quantity: r.quantity, created_at: r.created_at })) },
     problems_to_answer: disputes.filter((d) => !d.workshop_reply).length,

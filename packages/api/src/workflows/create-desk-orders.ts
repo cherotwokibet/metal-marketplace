@@ -5,7 +5,7 @@ import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse }
 import { createOrdersStep, emitEventStep } from "@medusajs/medusa/core-flows"
 import { createLinksStep, createOrderGroupStep } from "@mercurjs/core/workflows"
 import { MercurModules } from "@mercurjs/types"
-import type { OrderDraft } from "../lib/basket"
+import { needsAgreement, type OrderDraft } from "../lib/basket"
 import { sixDigitCode } from "../lib/codes"
 import { MetalEvents } from "../lib/events"
 import type { DeliveryMethod } from "../lib/order-status"
@@ -81,7 +81,7 @@ const createDeskRecordsStep = createStep(
           order_id: order.id, placement_key: input.key, display_no: Number(order.display_id), seller_id: d.seller_id, customer_id: input.customer_id,
           buyer_name: input.buyer_name, buyer_phone: input.buyer_phone, kind: d.kind, quote_id: d.quote_id,
           items_total: d.items_total, delivery_fee: d.delivery_fee, delivery_fee_pending: d.delivery_fee_pending,
-          total: d.items_total + d.delivery_fee, deposit_required: d.deposit_required, warranty_days: d.warranty_days,
+          total: d.items_total + d.delivery_fee, deposit_required: d.deposit_required, warranty_days: d.warranty_days, agreement_required: needsAgreement(d),
           method: f.method, size_class: d.size_class, zone_id: f.zone_id ?? null, site_address: f.site_address ?? null,
           lat: f.lat ?? null, lng: f.lng ?? null, buyer_note: f.note ?? null, code: sixDigitCode(),
         }

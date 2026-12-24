@@ -1,5 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { Conversation } from "@/components/conversation"
+import { JobSheet } from "@/components/job-sheet"
+import { Media } from "@/components/media"
 import { OrderActions } from "@/components/order-actions"
 import { SignIn } from "@/components/sign-in"
 import { dayTime, day, kes, paymentMethod, statusText } from "@/lib/format"
@@ -39,6 +42,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               {o.rider_name && <p>Rider: <strong>{o.rider_name}</strong>{o.rider_phone && <>, <a href={`tel:${o.rider_phone}`} style={{ color: "inherit" }}>{o.rider_phone}</a></>}</p>}
             </section>
           )}
+          {o.agreement === "waiting" && <JobSheet order={o} />}
           <section className="panel stack">
             <h2>{statusText[o.status]}</h2>
             {o.status === "cancelled" && o.cancel_reason && <p>{o.cancel_reason}</p>}
@@ -57,6 +61,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               </ol>
             )}
           </section>
+          {o.agreement !== "waiting" && <JobSheet order={o} />}
           {o.milestones.length > 0 && (
             <section className="panel stack">
               <h2>Progress on your job</h2>
@@ -66,12 +71,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     <div className="between"><h3>{m.name}</h3><span className={`tag ${m.done_at ? "good" : ""}`}>{m.done_at ? "Done" : "Not yet"}</span></div>
                     {m.amount > 0 && <span className="muted num">{kes(m.amount)} due at this step</span>}
                     {m.note && <p>{m.note}</p>}
-                    {!!m.photos?.length && <div className="photos">{m.photos.map((p) => <a key={p} href={p}><img src={p} alt={`${m.name} photo`} loading="lazy" /></a>)}</div>}
+                    <Media files={m.photos} alt={`${m.name} photo`} />
                   </li>
                 ))}
               </ul>
             </section>
           )}
+          <Conversation order={o} />
           <OrderActions order={o} />
         </div>
 
@@ -80,7 +86,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
             <h2>What you ordered</h2>
             <ul className="stack-sm num">
               {o.items.map((i) => (
-                <li key={i.id} className="between"><span>{i.quantity} × {i.title}{i.subtitle && <span className="muted">, {i.subtitle}</span>}</span><span>{kes(i.unit_price * i.quantity)}</span></li>
+                <li key={i.id} className="stack-sm">
+                  <span className="between"><span>{i.quantity} × {i.title}{i.subtitle && <span className="muted">, {i.subtitle}</span>}</span><span>{kes(i.unit_price * i.quantity)}</span></span>
+                  {i.metadata?.design_note && <p className="lines muted">{i.metadata.design_note}</p>}
+                  <Media files={i.metadata?.design_files} alt={`Your design for ${i.title}`} />
+                </li>
               ))}
               {o.method !== "pickup" && <li className="between"><span>Delivery{o.zone_name && `, ${o.zone_name}`}</span><span>{o.delivery_fee_pending ? "Agreed on the call" : kes(o.delivery_fee)}</span></li>}
               <li className="between"><strong>Total</strong><strong>{kes(o.total)}</strong></li>
@@ -89,7 +99,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             {o.status !== "cancelled" && (
               <div className="between"><strong>{o.due > 0 ? "Left to pay" : "Paid in full"}</strong>{o.due > 0 && <span className="total">{kes(o.due)}</span>}</div>
             )}
-            {o.status === "confirmed" && o.deposit_required > o.paid && (
+            {o.status === "confirmed" && ["none", "agreed"].includes(o.agreement) && o.deposit_required > o.paid && (
               <p className="notice">Pay a deposit of <strong>{kes(o.deposit_required - o.paid)}</strong> so the workshop can start.</p>
             )}
           </section>

@@ -1,15 +1,15 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { api, type ApiError, uploadPhotos } from "@/lib/client"
+import { api, type ApiError } from "@/lib/client"
 import type { Order } from "@/lib/types"
-import { PhotoPicker } from "./photo-picker"
+import { MediaPicker, nothingPicked } from "./media-picker"
 
 export function OrderActions({ order }: { order: Order }) {
   const router = useRouter()
   const [open, setOpen] = useState<"" | "cancel" | "problem">("")
   const [text, setText] = useState("")
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState(nothingPicked)
   const [stars, setStars] = useState(0)
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ export function OrderActions({ order }: { order: Order }) {
       await work()
       setOpen("")
       setText("")
-      setFiles([])
+      setFiles(nothingPicked)
       router.refresh()
     } catch (e) {
       setError((e as ApiError).message)
@@ -33,7 +33,7 @@ export function OrderActions({ order }: { order: Order }) {
   const url = `me/orders/${order.order_id}`
   const review = () => send(() => api(`${url}/review`, { rating: stars, note }))
   const cancel = () => send(() => api(`${url}/cancel`, { reason: text }))
-  const problem = () => send(async () => api(`${url}/dispute`, { reason: text, photos: files.length ? await uploadPhotos(files) : [] }))
+  const problem = () => send(() => api(`${url}/dispute`, { reason: text, photos: files.files }))
   const canReport = ["ready_for_pickup", "out_for_delivery", "delivery_failed", "completed"].includes(order.status) && !order.disputes.some((d) => d.status !== "resolved")
 
   return (
@@ -72,11 +72,11 @@ export function OrderActions({ order }: { order: Order }) {
             <label htmlFor="reason">{open === "cancel" ? "Why are you cancelling?" : "What went wrong?"}</label>
             <textarea id="reason" required maxLength={open === "cancel" ? 500 : 2000} value={text} onChange={(e) => setText(e.target.value)} />
           </div>
-          {open === "problem" && <PhotoPicker files={files} onChange={setFiles} />}
+          {open === "problem" && <MediaPicker onChange={setFiles} />}
           {error && <p role="alert" className="error">{error}</p>}
           <div className="row">
-            <button className="btn" disabled={busy}>{busy ? "Sending…" : open === "cancel" ? "Cancel order" : "Send report"}</button>
-            <button type="button" className="link" onClick={() => setOpen("")}>Go back</button>
+            <button className="btn" disabled={busy || files.busy}>{busy ? "Sending…" : files.busy ? "Waiting for your files…" : open === "cancel" ? "Cancel order" : "Send report"}</button>
+            <button type="button" className="link" onClick={() => { setOpen(""); setFiles(nothingPicked) }}>Go back</button>
           </div>
         </form>
       ) : (

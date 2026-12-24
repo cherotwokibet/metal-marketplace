@@ -7,6 +7,9 @@ import seed from "../../src/scripts/seed"
 jest.setTimeout(240_000)
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
+// The start of an MP4 file is enough for the server to know it.
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "latin1"), Buffer.alloc(500, 7)])
+
 type Headers = { headers: Record<string, string> }
 type Any = any // responses are asserted field by field below
 
@@ -54,6 +57,13 @@ medusaIntegrationTestRunner({
       call("post", `/${who}/metal/orders/${id}/move`, headers, body)
     const pay = (headers: Headers, id: string, amount: number, extra: object = { method: "cash" }) =>
       call("post", `/vendor/metal/orders/${id}/payments`, headers, { amount, received_by: "Counter", ...extra })
+    const sheet = (extra: object = {}) => ({
+      work: "As in the pictures", materials: "Mild steel, 16 gauge", finish: "Black gloss", ready_by: "2099-01-31", files: [], ...extra,
+    })
+    const video = async (url: string, headers: Headers, data: Buffer): Promise<Any> => {
+      const res = await api.post(url, data, { headers: { ...headers.headers, "content-type": "application/octet-stream" } }).catch((e: Any) => e.response)
+      return { status: res.status, ...res.data }
+    }
     const mine = async (buyer: Headers, id: string) => (await ok("get", `/store/metal/me/orders/${id}`, buyer)).order
 
     beforeAll(async () => {
@@ -291,6 +301,13 @@ medusaIntegrationTestRunner({
       expect((await call("get", `/vendor/metal/orders/${id}`, loser)).status).toBe(404)
 
       await move("admin", admin, id, { to: "confirmed" })
+      // The request's own words and sketch come along, and the agreed terms are written down before the deposit.
+      const custom = (await ok("get", `/vendor/metal/orders/${id}`, winner)).order
+      expect(custom.agreement).toBe("to_write")
+      expect(custom.items[0].metadata).toMatchObject({ design_note: expect.stringContaining("4 m sliding gate"), design_files: [file.url] })
+      expect((await move("vendor", winner, id, { to: "preparing" })).message).toMatch("Send the buyer a job sheet")
+      const { order: { job_sheets: [terms] } } = await ok("post", `/vendor/metal/orders/${id}/job-sheet`, winner, sheet({ deposit_required: total / 2 }))
+      await ok("post", `/store/metal/me/orders/${id}/job-sheet`, buyer, { sheet_id: terms.id, answer: "agreed" })
       expect((await move("vendor", winner, id, { to: "preparing" })).message).toMatch("Record the deposit first")
       await pay(winner, id, total / 2)
       await move("vendor", winner, id, { to: "preparing" })
@@ -311,6 +328,96 @@ medusaIntegrationTestRunner({
       expect(ready.milestones.every((m: Any) => m.done_at)).toBe(true)
       // The refund page asks buyers to report a wrong item before they give the code.
       expect((await call("post", `/store/metal/me/orders/${id}/dispute`, buyer, { reason: "Wrong width" })).status).toBe(201)
+    })
+
+    it("takes a design with an order, talks it over, and starts only when the buyer has agreed", async () => {
+      const buyer = await signIn("0711000030")
+      const stranger = await signIn("0711000031")
+      const { files: [picture] } = await ok("post", "/store/metal/me/uploads", buyer, { files: [{ name: "gate.png", data: PNG }] })
+      const { file: clip } = await video("/store/metal/me/uploads/video", buyer, MP4)
+      expect(clip.url).toMatch(/\.mp4$/)
+      const served = await api.get(new URL(clip.url).pathname, { responseType: "arraybuffer" })
+      expect(Buffer.from(served.data).equals(MP4)).toBe(true)
+      expect((await video("/store/metal/me/uploads/video", buyer, Buffer.from("<script>alert(1)</script>"))).message).toMatch("MP4, MOV or WebM")
+      expect((await video("/store/metal/me/uploads/video", pub, MP4)).status).toBe(401)
+
+      const line = { offer_id: item("steel-security-door").offer_id, quantity: 1 }
+      const own = { ...line, design_note: "Sunflower pattern, like the video", design_files: [picture.url, clip.url] }
+      expect((await place(buyer, [{ ...own, design_files: ["https://evil.example/x.mp4"] }])).status).toBe(400)
+      const { orders: [{ order_id: id }] } = await place(buyer, [own])
+      const say = (who: string, headers: Headers, body: object) => call("post", `/${who}/orders/${id}/messages`, headers, body)
+
+      // Before the call, the buyer and staff can talk. The workshop doesn't know about the order yet.
+      expect((await say("store/metal/me", buyer, { body: "Can the lock be on the left?" })).status).toBe(201)
+      expect((await say("store/metal/me", stranger, { body: "Hi" })).status).toBe(404)
+      expect((await say("store/metal/me", buyer, { body: " " })).message).toMatch("Write a message")
+      expect((await say("vendor/metal", gates, { body: "Hi" })).status).toBe(404)
+      expect((await ok("get", "/admin/metal/summary", admin)).to_reply.map((o: Any) => o.order_id)).toContain(id)
+      expect((await call("post", `/vendor/metal/orders/${id}/job-sheet`, gates, sheet())).status).toBe(404)
+
+      await move("admin", admin, id, { to: "confirmed" })
+      const seen = (await ok("get", `/vendor/metal/orders/${id}`, gates)).order
+      expect(seen).toMatchObject({ agreement: "to_write", messages: [{ sender: "buyer", body: "Can the lock be on the left?" }] })
+      expect(seen.waiting_since).toBeTruthy()
+      expect(seen.items[0].metadata).toMatchObject({ design_note: own.design_note, design_files: own.design_files })
+      expect((await ok("get", "/vendor/metal/summary", gates)).to_reply.map((o: Any) => o.order_id)).toContain(id)
+      expect((await say("vendor/metal", windows, { body: "Hi" })).status).toBe(404)
+      const { file: demo } = await video("/vendor/metal/uploads/video", gates, MP4)
+      await ok("post", `/vendor/metal/orders/${id}/messages`, gates, { body: "Yes, see this one", files: [demo.url] })
+      await ok("post", `/admin/metal/orders/${id}/messages`, admin, { body: "Agree it on the job sheet, please" })
+      expect((await mine(buyer, id)).messages.map((m: Any) => m.sender)).toEqual(["buyer", "workshop", "admin"])
+      expect((await video("/admin/metal/uploads/video", admin, MP4)).status).toBe(201)
+
+      // Nobody starts early, not even staff.
+      for (const [who, h] of [["vendor", gates], ["admin", admin]] as const) expect((await move(who, h, id, { to: "preparing" })).message).toMatch("job sheet first")
+      const send = (extra: object, h = gates) => call("post", `/vendor/metal/orders/${id}/job-sheet`, h, sheet(extra))
+      const answer = (sheet_id: string, body: object, h = buyer) => call("post", `/store/metal/me/orders/${id}/job-sheet`, h, { sheet_id, ...body })
+      expect((await send({}, windows)).status).toBe(404)
+      expect((await send({ price_change: 3000 })).message).toMatch("Say why the price changes")
+      expect((await send({ price_change: 90_000, price_reason: "Gold" })).message).toMatch("orders up to KES 100,000")
+      const first = (await send({ price_change: 3000, price_reason: "Sunflower pattern" })).order.job_sheets[0]
+      expect((await move("vendor", gates, id, { to: "preparing" })).message).toMatch("hasn't agreed")
+      expect((await answer(first.id, { answer: "agreed" }, stranger)).status).toBe(404)
+      expect((await answer(first.id, { answer: "changes" })).message).toMatch("Say what should change")
+      expect((await answer(first.id, { answer: "changes", note: "2,000 is fairer" })).order.agreement).toBe("changes")
+      expect((await mine(buyer, id)).total).toBe(16_500)
+
+      const second = (await send({ price_change: 2000, price_reason: "Sunflower pattern", deposit_required: 8000 })).order.job_sheets[0]
+      expect(second).toMatchObject({ version: 2, total: 18_500, status: "sent" })
+      // A yes counts only for the newest sheet, and only once.
+      expect((await answer(first.id, { answer: "agreed" })).message).toMatch("newer job sheet")
+      const answers = await Promise.all([answer(second.id, { answer: "agreed" }), answer(second.id, { answer: "agreed" })])
+      expect(answers.map((r) => r.status).sort()).toEqual([200, 400])
+      const agreed = await mine(buyer, id)
+      expect(agreed).toMatchObject({ agreement: "agreed", items_total: 18_500, total: 18_500, deposit_required: 8000 })
+      expect(agreed.items.map((i: Any) => [i.title, i.unit_price])).toContainEqual(["Extra work agreed", 2000])
+      const platform = await getContainer().resolve(Modules.ORDER).retrieveOrder(id, { select: ["total"] })
+      expect(Number(platform.total)).toBe(18_500)
+
+      expect((await move("vendor", gates, id, { to: "preparing" })).message).toMatch("Record the deposit first")
+      await pay(gates, id, 8000)
+      expect((await move("vendor", gates, id, { to: "preparing" })).order.status).toBe("preparing")
+
+      // A change during the work: staff can record the answer of a buyer they called, and must say how they got it.
+      const third = (await send({ price_change: -500, price_reason: "Simpler hinges", deposit_required: 8000 })).order.job_sheets[0]
+      const byPhone = (body: object) => call("post", `/admin/metal/orders/${id}/job-sheet`, admin, { sheet_id: third.id, answer: "agreed", ...body })
+      expect((await byPhone({})).status).toBe(400)
+      expect((await byPhone({ note: "Called the buyer at 10:00" })).order).toMatchObject({ total: 18_000, agreement: "agreed" })
+      expect((await mine(buyer, id)).job_sheets.map((s: Any) => s.status)).toEqual(["agreed", "replaced", "replaced"])
+      await move("vendor", gates, id, { to: "ready_for_pickup" })
+      expect((await send({})).message).toMatch("until the item is ready")
+      const reduced = await getContainer().resolve(Modules.ORDER).retrieveOrder(id, { select: ["total"] })
+      expect(Number(reduced.total)).toBe(18_000)
+    })
+
+    it("asks for a job sheet when pictures arrive after a plain order", async () => {
+      const buyer = await signIn("0711000032")
+      const { orders: [{ order_id: id }] } = await place(buyer, [{ offer_id: item("shelf-bracket-pair").offer_id, quantity: 1 }])
+      const { files: [picture] } = await ok("post", "/store/metal/me/uploads", buyer, { files: [{ name: "a.png", data: PNG }] })
+      await ok("post", `/store/metal/me/orders/${id}/messages`, buyer, { body: "When will it be ready?" })
+      expect((await mine(buyer, id)).agreement).toBe("none")
+      await ok("post", `/store/metal/me/orders/${id}/messages`, buyer, { files: [picture.url] })
+      expect((await mine(buyer, id)).agreement).toBe("to_write")
     })
 
     it("keeps an order from its workshop until staff confirm it, on every route", async () => {

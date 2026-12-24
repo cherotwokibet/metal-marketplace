@@ -1,3 +1,5 @@
+import { workMayStart, type Agreement } from "./agreement"
+
 export const ORDER_STATUSES = [
   "placed",
   "confirmed",
@@ -34,6 +36,7 @@ export type MoveContext = {
   paid: number
   deposit_required: number
   delivery_fee_pending: boolean
+  agreement: Agreement
 }
 
 export function allowedMoves(from: DeskStatus, method: DeliveryMethod): DeskStatus[] {
@@ -65,6 +68,11 @@ export function assertMove(c: MoveContext): void {
   }
   if (c.to === "confirmed" && c.delivery_fee_pending) {
     throw new StatusError("Set the delivery fee before confirming this order")
+  }
+  if (c.to === "preparing" && !workMayStart(c.agreement)) {
+    throw new StatusError(
+      c.agreement === "to_write" ? "Send the buyer a job sheet first, and start once they agree to it" : "The buyer hasn't agreed to the job sheet yet"
+    )
   }
   if (c.to === "preparing" && c.paid < c.deposit_required) {
     throw new StatusError(

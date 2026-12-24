@@ -12,14 +12,14 @@ export default function Privacy() {
       <h2>What we keep</h2>
       <ul>
         <li>Your name and phone number.</li>
-        <li>Your orders, quote requests, messages and photos.</li>
+        <li>Your orders, quote requests, job sheets, messages, photos and videos. A video can hold the place where it was filmed.</li>
         <li>Your delivery address, and your location if you choose to share it.</li>
         <li>Payments you make, including the M-Pesa code. We never ask for your PIN.</li>
         <li>For workshop owners: ID number, KRA PIN and business documents. Documents are stored encrypted.</li>
       </ul>
       <h2>Who sees it</h2>
       <ul>
-        <li>The workshop sees your name, phone and address after your order is confirmed. Workshops quoting on a job see the job but not your phone number.</li>
+        <li>The workshop sees your name, phone and address after your order is confirmed. Our staff and that workshop can read the messages on your order. Workshops quoting on a job see the job but not your phone number.</li>
         <li>The rider sees what they need to deliver.</li>
         <li>The companies that send our SMS and WhatsApp messages, and host our system, handle data for us.</li>
       </ul>

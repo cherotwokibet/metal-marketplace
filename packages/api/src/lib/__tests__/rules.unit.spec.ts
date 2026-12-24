@@ -54,7 +54,7 @@ describe("delivery", () => {
 
 describe("order status", () => {
   const base: MoveContext = {
-    from: "placed", to: "confirmed", actor: "admin", method: "pickup", total: 1000, paid: 0, deposit_required: 0, delivery_fee_pending: false,
+    from: "placed", to: "confirmed", actor: "admin", method: "pickup", total: 1000, paid: 0, deposit_required: 0, delivery_fee_pending: false, agreement: "none",
   }
   const move = (c: Partial<MoveContext>) => () => assertMove({ ...base, ...c })
   it("never leaves completed or cancelled", () => {
@@ -74,6 +74,16 @@ describe("order status", () => {
   it("waits for the deposit before preparing", () => {
     expect(move({ from: "confirmed", to: "preparing", deposit_required: 500, paid: 499 })).toThrow("Record the deposit")
     expect(move({ from: "confirmed", to: "preparing", deposit_required: 500, paid: 500 })).not.toThrow()
+  })
+  it("waits for the buyer to agree before preparing, whoever asks", () => {
+    for (const actor of ["workshop", "admin"] as const) {
+      const start = { from: "confirmed", to: "preparing", actor } as const
+      expect(move({ ...start, agreement: "to_write" })).toThrow("Send the buyer a job sheet")
+      for (const agreement of ["waiting", "changes"] as const) expect(move({ ...start, agreement })).toThrow("hasn't agreed")
+      for (const agreement of ["none", "agreed"] as const) expect(move({ ...start, agreement })).not.toThrow()
+    }
+    // A change that is still open doesn't hold up work that has already been agreed and started.
+    expect(move({ from: "preparing", to: "ready_for_pickup", agreement: "waiting" })).not.toThrow()
   })
   it("offers pickup or delivery, never both", () => {
     expect(allowedMoves("preparing", "pickup")).toEqual(["ready_for_pickup", "cancelled"])

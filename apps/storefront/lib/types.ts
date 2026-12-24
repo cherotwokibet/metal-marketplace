@@ -11,7 +11,7 @@ export type Rating = { average: number; count: number } | null
 
 export type Item = {
   offer_id: string; handle: string; title: string; description: string | null
-  thumbnail: string | null; images: string[]
+  thumbnail: string | null; images: string[]; videos: string[]
   categories: { name: string; handle: string }[]
   workshop: { id: string; name: string; handle: string; address: string | null }
   pricing: Pricing; size_class: "S" | "M" | "L" | "XL"; lead_time_days: number
@@ -45,12 +45,22 @@ export type OrderRow = {
   order_id: string; display_no: number; status: Status; kind: "catalogue" | "custom"; method: "pickup" | "delivery" | "courier"
   total: number; paid: number; due: number; items_total: number; delivery_fee: number; delivery_fee_pending: boolean
   deposit_required: number; created_at: string; workshop: { name: string; handle: string } | null
+  /** Where the job sheet stands. `none` means this order doesn't need one. */
+  agreement: "none" | "to_write" | "waiting" | "changes" | "agreed"
+}
+
+export type JobSheet = {
+  id: string; version: number; work: string; materials: string; finish: string; extras: string | null; ready_by: string; files: string[] | null
+  price_change: number; price_reason: string | null; total: number; deposit_required: number; status: "sent" | "changes" | "agreed" | "replaced"
+  answer_note: string | null; answered_by: "buyer" | "admin" | null; answered_at: string | null; created_at: string
 }
 
 export type Order = OrderRow & {
   code: string | null; site_address: string | null; zone_name: string | null; cancel_reason: string | null
   rider_name: string | null; rider_phone: string | null; warranty_until: string | null; my_rating: number | null
-  items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number }[]
+  items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number; metadata: { design_note?: string; design_files?: string[] } | null }[]
+  job_sheets: JobSheet[]
+  messages: { id: string; sender: "buyer" | "workshop" | "admin"; body: string; files: string[] | null; created_at: string }[]
   events: { to_status: Status; note: string | null; created_at: string }[]
   payments: { id: string; amount: number; method: string; mpesa_code: string | null; received_at: string }[]
   milestones: { id: string; name: string; amount: number; done_at: string | null; photos: string[] | null; note: string | null }[]
