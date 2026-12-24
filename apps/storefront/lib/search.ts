@@ -6,7 +6,7 @@ import type { Item } from "./types"
  * Search that reads what a buyer means: "burglar proof 4x4 ft under 6k", "madirisha", "curtan rod 3m".
  * It is plain code with no outside service. The suggestions run it on the phone, and the results page on the server.
  */
-export type SearchItem = Omit<Item, "images" | "rating">
+export type SearchItem = Omit<Item, "images" | "videos" | "rating" | "services">
 export type Size = { w: number | null; h: number | null; label: string }
 /** `price` is for the size in the search. It is null when the search has no size, or not enough of one. */
 export type Hit<T> = { item: T; price: number | null }
@@ -55,6 +55,7 @@ const STOP = new Set(("a an the for of my your our with and or in on at to from 
 
 const PAGES: (Page & { words: string })[] = [
   { href: "/orders", name: "My orders", note: "See where your order is", words: "order track tracking status delivered late code" },
+  { href: "/orders", name: "Installation and repairs", note: "Add it when you order, or ask from your order", words: "repair install installation installer repaint repainting servicing maintenance" },
   { href: "/refunds", name: "Problems and refunds", note: "When something goes wrong", words: "refund return problem complaint cancel broken damaged warranty guarantee" },
   { href: "/#paying", name: "Paying and delivery", note: "When you pay, and how it reaches you", words: "pay payment paying mpesa pesa cash till deposit instalment delivery deliver transport courier pickup collect" },
   { href: "/workshops", name: "Our workshops", note: "Who makes it, checked by us", words: "workshop fundi mafundi welder welding fabricator jua kali" },
