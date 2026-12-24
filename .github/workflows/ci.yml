@@ -52,6 +52,8 @@ jobs:
         working-directory: apps/vendor
       - run: bun run check-types
         working-directory: apps/storefront
+      - run: bun run test
+        working-directory: apps/storefront
 
   # Starts the whole server setup the way docs/launch.md does, with a self-signed certificate.
   server:

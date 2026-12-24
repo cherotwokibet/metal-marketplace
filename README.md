@@ -45,6 +45,12 @@ bun run test:unit                                       # prices, statuses, comm
 DB_HOST=localhost DB_USERNAME=postgres DB_PASSWORD=postgres bun run test:integration:http
 ```
 
+```bash
+cd apps/storefront
+bun run check-types
+bun run test                                            # what the shop search finds
+```
+
 GitHub runs these on every pull request, and also builds both Docker images.
 
 ## Put it on a server

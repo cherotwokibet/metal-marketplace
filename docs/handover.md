@@ -20,7 +20,7 @@ Accounts, all in the client's name:
 Checks:
 - [ ] A lawyer has reviewed the privacy, terms and refund pages. Take off their "Draft" notes after that.
 - [ ] The client is registered with the Data Protection Commissioner if the law requires it
-- [ ] A fluent speaker has checked the Swahili staff guide
+- [ ] A fluent speaker has checked the Swahili staff guide, and the Swahili words the search knows (`MEANINGS` in `apps/storefront/lib/search.ts`)
 - [ ] `SEED_DEMO` is not set on the live server
 - [ ] `bash deploy/server.sh test-restore` has worked on the live server
 - [ ] A real order has gone from start to finish on a cheap Android phone on mobile data
@@ -29,6 +29,7 @@ Checks:
 - Stock isn't counted or held. Everything is treated as made to order.
 - Mercur's own order pages are hidden, because they would show every order as unpaid.
 - SMS and WhatsApp alerts are in English only, and so is the storefront.
+- Search understands English and common Swahili words for the items, but not whole sentences or pictures. Nothing records what people searched for.
 - The app shows an "offline" page without internet. It can't take orders offline.
 - A buyer keeps the same account only while they keep the same phone number.
 - A release is one command on the server, and the shop is away for up to a minute while it restarts. CI tests the same steps but doesn't deploy.

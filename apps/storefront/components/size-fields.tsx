@@ -21,8 +21,7 @@ export function useSize(start?: { width?: number | null; height?: number | null 
     setHeight(convert(height))
     setUnitOnly(next)
   }
-  const setMm = (w: number, h: number) => { setWidth(show(w, unit)); setHeight(show(h, unit)) }
-  return { unit, setUnit, setMm, width, setWidth, height, setHeight, w: toMm(width, unit), h: toMm(height, unit) }
+  return { unit, setUnit, width, setWidth, height, setHeight, w: toMm(width, unit), h: toMm(height, unit) }
 }
 
 /** All three units are in view, so changing one takes a single tap. */
