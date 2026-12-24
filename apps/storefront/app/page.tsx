@@ -38,16 +38,21 @@ export default async function Home() {
     const own = items.filter((i) => i.categories.some((x) => x.handle === c.handle))
     return { ...c, picture: own.find((i) => i.thumbnail)?.thumbnail, from: Math.min(...own.map((i) => fromPrice(i.pricing))) }
   })
+  const lead = kinds.find((k) => k.handle === LEAD)
   return (
     <div className="stack-xl">
       <section className="hero">
-        <picture>
-          <source media="(max-width: 47.99rem)" srcSet="/samples/hero-small.jpg" width={900} height={760} />
-          <img src="/samples/hero.jpg" alt="" width={1920} height={1080} fetchPriority="high" />
-        </picture>
+        <div className="hero-art">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcSet="/samples/hero-small.jpg" width={1104} height={704} />
+            <img src="/samples/hero.jpg" alt="" width={1920} height={1080} fetchPriority="high" />
+          </picture>
+          {lead && <Link href={`/items?category=${lead.handle}`} className="hero-tag">{lead.name} from <strong className="num">{kes(lead.from)}</strong><Icon name="right" size={18} /></Link>}
+          <span className="sample">Sample picture</span>
+        </div>
         <div className="wrap hero-text">
           <h1>What do you need made?</h1>
-          <p>Search gates, windows, grills and more. Checked workshops in Eldoret make them to your size.</p>
+          <p><span className="more-words">Search gates, windows, grills and more. </span>Checked workshops in Eldoret make it to your size.</p>
           <div className="stack-sm">
             <SearchBox id="home-q" big />
             {examples.length > 0 && <ul className="examples" aria-label="Searches to try">{examples.map((q) => <li key={q}><Link href={`/items?q=${encodeURIComponent(q)}`}>{q}</Link></li>)}</ul>}
