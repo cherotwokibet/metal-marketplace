@@ -4,6 +4,7 @@ import { lastDays } from "../../../../lib/last-days"
 import { ORDER_STATUSES } from "../../../../lib/order-status"
 import { orderRows, waitingForReply } from "../../../../lib/order-view"
 import { ratingsBySeller } from "../../../../lib/ratings"
+import { siteJobList } from "../../../../lib/site-jobs-view"
 import { services } from "../../../../lib/services"
 import { sellerOf } from "../../../../lib/vendor"
 
@@ -36,6 +37,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const waiting = await waitingForReply(req.scope, orders)
   const toStart = await orderRows(req.scope, orders.filter((o) => o.status === "confirmed").slice(0, 5))
   const row = (o: Pick<(typeof orders)[number], "order_id" | "display_no" | "status" | "method" | "total" | "created_at">) => ({ order_id: o.order_id, display_no: o.display_no, status: o.status, method: o.method, total: o.total, created_at: o.created_at })
+  const visits = await siteJobList(req.scope, { seller_id })
   res.json({
     verified: !!profile?.verified_at,
     rating: ratings.get(seller_id) ?? null,
@@ -44,6 +46,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     to_reply: orders.filter((o) => waiting.has(o.order_id)).map((o) => ({ ...row(o), waiting_since: waiting.get(o.order_id) })),
     in_hand: live.filter((o) => o.status !== "confirmed").slice(0, 5).map(row),
     to_quote: { count: unquoted.length, oldest: unquoted.slice(0, 5).map((r) => ({ id: r.id, display_id: r.display_id, item_type: r.item_type, quantity: r.quantity, created_at: r.created_at })) },
+    site_to_price: visits.filter((j) => j.status === "asked").slice(0, 5),
+    site_booked: visits.filter((j) => j.status === "agreed").sort((a, b) => (a.visit_on ?? "9").localeCompare(b.visit_on ?? "9")).slice(0, 5),
     problems_to_answer: disputes.filter((d) => !d.workshop_reply).length,
     items_without_price: offers.filter((o) => !rules.some((r) => r.offer_id === o.id)).length,
     on_open_orders: { expected: live.reduce((n, o) => n + o.total, 0), received: received.reduce((n, p) => n + p.amount, 0) },

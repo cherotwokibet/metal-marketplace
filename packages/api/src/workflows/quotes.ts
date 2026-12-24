@@ -9,6 +9,7 @@ import { matchWorkshops } from "../lib/matching"
 import { hideContacts } from "../lib/phone"
 import { ratingsBySeller } from "../lib/ratings"
 import { services } from "../lib/services"
+import { jobsInQuote, type SiteKind } from "../lib/site-work"
 import { createDeskOrdersWorkflow, type Fulfilment } from "./create-desk-orders"
 
 export type CreateQuoteRequestInput = {
@@ -24,6 +25,8 @@ export type CreateQuoteRequestInput = {
   gauge?: string | null
   finish?: string | null
   photos?: string[]
+  /** Work the buyer wants priced in the quote. */
+  site_work?: SiteKind[]
   site_address: string
   lat?: number | null
   lng?: number | null
@@ -52,7 +55,7 @@ const createRequestStep = createStep(
     if (!invited.length) throw invalid("No workshop makes that yet. Choose another category or call the shop.")
 
     const request = await quotes.createQuoteRequests({
-      ...input, buyer_phone: buyer.phone, photos: (input.photos ?? []) as never,
+      ...input, buyer_phone: buyer.phone, photos: (input.photos ?? []) as never, site_work: (input.site_work ?? []) as never,
       needed_by: input.needed_by ? new Date(input.needed_by) : null,
     })
     const invites = await quotes.createQuoteInvites(invited.map((seller_id) => ({ request_id: request.id, seller_id })))
@@ -75,7 +78,7 @@ export const createQuoteRequestWorkflow = createWorkflow("create-quote-request",
   return new WorkflowResponse(result)
 })
 
-export const QUOTE_LINE_KINDS = ["material", "labour", "finishing", "transport", "installation", "other"] as const
+export const QUOTE_LINE_KINDS = ["material", "labour", "finishing", "transport", "installation", "removal", "other"] as const
 export type QuoteLine = { kind: (typeof QUOTE_LINE_KINDS)[number]; label: string; amount: number }
 
 export type SendQuoteInput = {
@@ -168,6 +171,7 @@ const draftFromQuoteStep = createStep("draft-from-quote", async (input: AcceptQu
     }],
     items_total: quote.total, size_class: quote.size_class, delivery_fee: fee ?? 0, delivery_fee_pending: fee === null,
     deposit_required: Math.min(Math.ceil((quote.total * quote.deposit_percent) / 100), total), warranty_days: quote.warranty_days,
+    jobs: jobsInQuote(quote.lines as unknown as QuoteLine[]),
   }
   await assertTrialLimits(container, [draft])
   return new StepResponse({ draft, request, quote })
@@ -213,7 +217,10 @@ export const acceptQuoteWorkflow = createWorkflow("accept-quote", function (inpu
       // Keyed by request, so two quotes on one request can't both become orders.
       key: `quote-request:${drafted.request.id}`, customer_id: input.customer_id,
       buyer_name: drafted.request.buyer_name, buyer_phone: drafted.request.buyer_phone,
-      fulfilment: input.fulfilment, drafts: [drafted.draft],
+      // Work at their place needs an address, also when the buyer collects the item.
+      fulfilment: drafted.draft.jobs?.length
+        ? { ...input.fulfilment, site_address: input.fulfilment.site_address ?? drafted.request.site_address } : input.fulfilment,
+      drafts: [drafted.draft],
     })),
   })
   closeRequestStep(

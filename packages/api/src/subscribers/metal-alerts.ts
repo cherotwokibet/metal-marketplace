@@ -6,10 +6,12 @@ import { MetalEvents } from "../lib/events"
 import { orderRows } from "../lib/order-view"
 import { hideContacts } from "../lib/phone"
 import { services } from "../lib/services"
+import { SITE_NAMES } from "../lib/site-work"
 
 type Payload = {
   order_id: string; to?: string; payment_id?: string; quote_id?: string; request_id?: string
   seller_ids?: string[]; milestone_id?: string; dispute_id?: string
+  job_id?: string; by?: "buyer" | "workshop" | "admin"
   sender?: "buyer" | "workshop" | "admin"; alert?: boolean; answer?: "agreed" | "changes"
 }
 
@@ -82,6 +84,24 @@ async function handle(container: MedusaContainer, event: string, data: Payload) 
     if (data.sender !== "workshop" && o.confirmed) {
       await sendAlert(container, o.workshop_phone, alerts.new_message(o.display_no, from, bench), data.order_id)
     }
+    return
+  }
+  if (data.job_id) {
+    const [job] = await s.site.listSiteJobs({ id: data.job_id })
+    if (!job) return
+    const info = {
+      display_no: o.display_no, workshop: o.workshop, what: SITE_NAMES[job.kind].toLowerCase(), price: job.price ?? 0, reason: job.cancel_reason,
+      day: job.visit_on && new Intl.DateTimeFormat("en-KE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(job.visit_on)),
+      link: `${o.link}#site-work`,
+    }
+    const toWorkshop = (alert: (i: typeof info) => Alert) => sendAlert(container, o.workshop_phone, alert({ ...info, link: bench }), data.order_id)
+    if (event === MetalEvents.SITE_ASKED) return toWorkshop(alerts.workshop_site_asked)
+    if (event === MetalEvents.SITE_OFFERED) return toBuyer(job.status === "offered" ? alerts.site_offer(info) : alerts.site_booked(info))
+    if (event === MetalEvents.SITE_ANSWERED) return toWorkshop(alerts.workshop_site_agreed)
+    if (event === MetalEvents.SITE_DONE) return toBuyer(alerts.site_done(info))
+    // Whoever calls it off knows already, so the others are told.
+    if (data.by !== "buyer") await toBuyer(alerts.site_cancelled(info))
+    if (data.by !== "workshop" && o.confirmed) await toWorkshop(alerts.site_cancelled)
     return
   }
   if (event === MetalEvents.DISPUTE_OPENED) {

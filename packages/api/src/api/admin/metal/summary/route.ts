@@ -4,6 +4,7 @@ import { effectiveRole } from "../../../../lib/access"
 import { lastDays } from "../../../../lib/last-days"
 import { ORDER_STATUSES } from "../../../../lib/order-status"
 import { waitingForReply } from "../../../../lib/order-view"
+import { siteJobList } from "../../../../lib/site-jobs-view"
 import { services } from "../../../../lib/services"
 
 /** What needs doing now, and the plan's pilot KPIs over the last 30 days. */
@@ -53,6 +54,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     to_reply: unfinished
       .flatMap((o) => (waitingReply.has(o.order_id) ? [{ order_id: o.order_id, display_no: o.display_no, buyer_name: o.buyer_name, waiting_since: waitingReply.get(o.order_id)! }] : []))
       .sort((a, b) => +new Date(a.waiting_since) - +new Date(b.waiting_since)).slice(0, 8),
+    site_waiting: (await siteJobList(req.scope)).filter((j) => j.status === "asked" || j.status === "offered").slice(0, 5),
     workshops_to_check: profiles.filter((p) => !p.verified_at).length,
     counts: Object.fromEntries(open),
     open_disputes: disputes[1],

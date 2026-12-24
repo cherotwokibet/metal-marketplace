@@ -14,6 +14,7 @@ import { recordPaymentWorkflow } from "../workflows/record-payment"
 import { saveWorkshopProfileWorkflow } from "../workflows/workshops"
 import { BUYERS, ORDERS, QUOTE_REQUESTS, WORK_PHOTOS } from "./demo-data"
 import { addSamplePictures } from "./sample-pictures"
+import { addSampleSiteServices } from "./sample-site-services"
 import { CATEGORIES, WORKSHOPS } from "./seed-data"
 
 /** Fills the online demo with photos, buyers, orders at every stage, quotes and reviews. Run after `seed`. */
@@ -25,6 +26,7 @@ export default async function seedDemoOrders({ container }: ExecArgs) {
     .where({ type: "publishable", title: "Storefront" }).update({ token: DEMO_PUBLISHABLE_KEY })
   // Before the check below, so a demo that is already running gets the new pictures too.
   await addSamplePictures(container)
+  await addSampleSiteServices(container)
   // The first sample workshop does every kind of work, also kinds that were added later.
   const [anchor] = await workshops.listWorkshopProfiles({ is_anchor: true }, { take: 1 })
   if (anchor) await workshops.updateWorkshopProfiles({ id: anchor.id, categories: CATEGORIES.map((c) => c.handle) as never })

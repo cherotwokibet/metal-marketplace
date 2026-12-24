@@ -1,3 +1,4 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, emitEventStep, releaseLockStep } from "@medusajs/medusa/core-flows"
 import { invalid, notAllowed, notFound } from "../lib/errors"
@@ -14,6 +15,16 @@ export type RecordPaymentInput = {
   recorded_by: string
 }
 
+/** The M-Pesa code to keep, or null for cash. One code pays once, for an order or for work at the buyer's place. */
+export async function freshMpesaCode(container: MedusaContainer, input: { method: string; mpesa_code?: string | null }) {
+  if (input.method !== "mpesa_till") return null
+  const code = normalizeMpesaCode(input.mpesa_code ?? "")
+  if (!code) throw invalid("Enter the 10-character M-Pesa code from the message")
+  const [used] = await services(container).payments.listPaymentRecords({ mpesa_code: code, voided_at: null })
+  if (used) throw invalid("That M-Pesa code is already recorded")
+  return code
+}
+
 const createPaymentStep = createStep(
   "create-payment-record",
   async (input: RecordPaymentInput, { container }) => {
@@ -27,13 +38,7 @@ const createPaymentStep = createStep(
     const due = order.total - paid
     if (input.amount > due) throw invalid(`Only KES ${due.toLocaleString("en-KE")} is still due on this order`)
 
-    let mpesa_code: string | null = null
-    if (input.method === "mpesa_till") {
-      mpesa_code = normalizeMpesaCode(input.mpesa_code ?? "")
-      if (!mpesa_code) throw invalid("Enter the 10-character M-Pesa code from the message")
-      const [used] = await payments.listPaymentRecords({ mpesa_code, voided_at: null })
-      if (used) throw invalid("That M-Pesa code is already recorded")
-    }
+    const mpesa_code = await freshMpesaCode(container, input)
 
     const record = await payments.createPaymentRecords({
       order_id: order.order_id, seller_id: order.seller_id, amount: input.amount, method: input.method,
@@ -67,7 +72,9 @@ const voidPaymentStep = createStep(
     if (!payment) throw notFound("Payment not found")
     if (payment.voided_at) throw notAllowed("That payment is already cancelled")
     const [order] = await desk.listDeskOrders({ order_id: payment.order_id })
-    if (order?.status === "completed") throw notAllowed("The order is completed, so its payments are final")
+    // A payment for work at the buyer's place is recorded as the work is finished, and has no order of its own.
+    if (!order) throw notAllowed("This work is finished, so its payment is final")
+    if (order.status === "completed") throw notAllowed("The order is completed, so its payments are final")
     const voided = await payments.updatePaymentRecords({ id: payment_id, voided_at: new Date(), void_reason: reason })
     return new StepResponse(voided, payment_id)
   },

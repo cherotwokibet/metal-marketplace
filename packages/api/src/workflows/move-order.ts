@@ -10,6 +10,7 @@ import { assertMove, type Actor, type DeskStatus } from "../lib/order-status"
 import { paidTotal } from "../lib/payments"
 import { normalizeKenyanPhone } from "../lib/phone"
 import { services } from "../lib/services"
+import { OPEN_JOB } from "../lib/site-work"
 
 export type MoveOrderInput = {
   order_id: string
@@ -162,6 +163,22 @@ const recordCommissionStep = createStep(
   }
 )
 
+/** A cancelled order takes its bookings with it, so nobody travels for an item that isn't coming. */
+const cancelSiteJobsStep = createStep(
+  "cancel-order-site-jobs",
+  async ({ to, result }: { to: DeskStatus; result: MoveResult }, { container }) => {
+    if (to !== "cancelled") return new StepResponse(null, null)
+    const { site } = services(container)
+    const open = await site.listSiteJobs({ order_id: result.order.order_id, status: OPEN_JOB }, { take: 100 })
+    if (!open.length) return new StepResponse(null, null)
+    await site.updateSiteJobs(open.map((j) => ({ id: j.id, status: "cancelled" as const, cancelled_by: "admin" as const, cancel_reason: "The order was cancelled" })))
+    return new StepResponse(null, open.map((j) => ({ id: j.id, status: j.status })))
+  },
+  async (open, { container }) => {
+    if (open) await services(container).site.updateSiteJobs(open.map((j) => ({ ...j, cancelled_by: null, cancel_reason: null })))
+  }
+)
+
 const countRefusalStep = createStep(
   "count-refused-delivery",
   async ({ to, result }: { to: DeskStatus; result: MoveResult }, { container }) => {
@@ -185,6 +202,7 @@ export const moveOrderWorkflow = createWorkflow("move-metal-order", function (in
   const change = transform({ input, result }, ({ input, result }) => ({ to: input.to, result }))
   syncMedusaOrderStep(change)
   recordCommissionStep(change)
+  cancelSiteJobsStep(change)
   countRefusalStep(change)
   emitEventStep({
     eventName: MetalEvents.ORDER_MOVED,

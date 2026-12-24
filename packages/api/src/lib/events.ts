@@ -9,5 +9,10 @@ export const MetalEvents = {
   SHEET_SENT: "metal.job_sheet.sent",
   SHEET_ANSWERED: "metal.job_sheet.answered",
   MESSAGE_POSTED: "metal.order.message",
+  SITE_ASKED: "metal.site_job.asked",
+  SITE_OFFERED: "metal.site_job.offered",
+  SITE_ANSWERED: "metal.site_job.answered",
+  SITE_DONE: "metal.site_job.done",
+  SITE_CANCELLED: "metal.site_job.cancelled",
   DISPUTE_OPENED: "metal.dispute.opened",
 } as const

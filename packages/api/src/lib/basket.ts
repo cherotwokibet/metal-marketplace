@@ -5,10 +5,13 @@ import { invalid, notAllowed, ruled } from "./errors"
 import type { DeliveryMethod } from "./order-status"
 import { unitPrice } from "./pricing"
 import { services } from "./services"
+import { jobsFor, offeredFor, type JobDraft, type OfferedService, type OrderKind, type PricedLine } from "./site-work"
 
 export type BasketLine = {
   offer_id: string; quantity: number; width_mm?: number | null; height_mm?: number | null
   design_note?: string | null; design_files?: string[]
+  /** Work at the buyer's place, such as fitting this item. */
+  services?: OrderKind[]
 }
 
 export type OrderDraft = {
@@ -25,6 +28,8 @@ export type OrderDraft = {
     offer_id?: string
     thumbnail?: string | null
     metadata: Record<string, unknown>
+    /** What this workshop can do for this item, for the checkout to offer. It isn't kept on the order. */
+    offered?: OfferedService[]
   }[]
   items_total: number
   size_class: SizeClass
@@ -32,6 +37,8 @@ export type OrderDraft = {
   delivery_fee_pending: boolean
   deposit_required: number
   warranty_days: number
+  /** Priced and paid apart from the order. */
+  jobs?: JobDraft[]
 }
 
 export const sizeLabel = (w?: number | null, h?: number | null) =>
@@ -50,8 +57,8 @@ export const design = (note?: string | null, files?: string[] | null) => ({
   ...(note ? { design_note: note } : {}), ...(files?.length ? { design_files: files } : {}),
 })
 const hasDesign = (d: OrderDraft) => d.items.some((i) => i.metadata.design_note || i.metadata.design_files)
-/** A custom job, or a shop item with a wish of the buyer's own, is agreed in writing before work starts. */
-export const needsAgreement = (d: OrderDraft) => d.kind === "custom" || hasDesign(d)
+/** A custom job, or a shop item with a wish of the buyer's own, is agreed in writing before work starts. So is a size we measure first. */
+export const needsAgreement = (d: OrderDraft) => d.kind === "custom" || hasDesign(d) || !!d.jobs?.some((j) => j.kind === "measuring")
 
 /** Splits a basket into one priced draft per workshop. Prices never come from the browser. */
 export async function priceBasket(
@@ -61,7 +68,8 @@ export async function priceBasket(
   const items = await loadCatalogue(container, [...new Set(input.lines.map((l) => l.offer_id))])
   const byOffer = new Map(items.map((i) => [i.offer_id, i]))
   const zone = await zoneFor(container, input.method, input.zone_id)
-  const drafts = new Map<string, OrderDraft & { workshop_name: string; classes: SizeClass[] }>()
+  const offered = await services(container).site.listSiteServices({ seller_id: [...new Set(items.map((i) => i.workshop.id))], is_active: true }, { take: 1000 })
+  const drafts = new Map<string, OrderDraft & { workshop_name: string; classes: SizeClass[]; work: PricedLine[] }>()
 
   for (const line of input.lines) {
     const item = byOffer.get(line.offer_id)
@@ -73,22 +81,26 @@ export async function priceBasket(
     const draft = drafts.get(item.workshop.id) ?? {
       seller_id: item.workshop.id, workshop_name: item.workshop.name, kind: "catalogue" as const, quote_id: null,
       items: [], items_total: 0, size_class: "S" as SizeClass, delivery_fee: 0, delivery_fee_pending: false,
-      deposit_required: 0, warranty_days: 30, classes: [],
+      deposit_required: 0, warranty_days: 30, classes: [], work: [],
     }
     draft.items.push({
       title: item.title, subtitle: sizeLabel(width, height), quantity: line.quantity, unit_price: price,
       product_id: item.product_id, variant_id: item.variant_id, offer_id: item.offer_id, thumbnail: item.thumbnail,
       metadata: { width_mm: width ?? null, height_mm: height ?? null, material: item.material, gauge: item.gauge, finish: item.finish, ...design(line.design_note, line.design_files) },
+      offered: input.method === "courier" ? [] : offeredFor(offered.filter((s) => s.seller_id === item.workshop.id), item.size_class),
     })
+    draft.work.push({ title: item.title, quantity: line.quantity, size_class: item.size_class, services: line.services ?? [] })
     draft.items_total += price * line.quantity
     draft.classes.push(item.size_class)
     drafts.set(item.workshop.id, draft)
   }
 
-  return [...drafts.values()].map(({ classes, ...draft }) => {
+  return [...drafts.values()].map(({ classes, work, ...draft }) => {
+    if (input.method === "courier" && work.some((w) => w.services.length)) throw invalid("Workshops can't come to another town yet. Choose delivery around Eldoret, or take the extra work off.")
+    const jobs = ruled(() => jobsFor(work, offered.filter((s) => s.seller_id === draft.seller_id)))
     const sizeClass = largestSizeClass(classes)
     const fee = zone ? deliveryFee(zone, sizeClass) : 0
-    return { ...draft, size_class: sizeClass, delivery_fee: fee ?? 0, delivery_fee_pending: fee === null }
+    return { ...draft, jobs, size_class: sizeClass, delivery_fee: fee ?? 0, delivery_fee_pending: fee === null }
   })
 }
 

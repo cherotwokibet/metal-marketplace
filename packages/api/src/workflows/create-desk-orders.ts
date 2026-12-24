@@ -54,7 +54,7 @@ const prepareOrdersStep = createStep("prepare-desk-orders", async (input: Create
       address_1: input.fulfilment.site_address ?? METHOD_NAMES[input.fulfilment.method],
       country_code: "ke",
     },
-    items: draft.items.map(({ offer_id, ...item }) => {
+    items: draft.items.map(({ offer_id, offered: _offered, ...item }) => {
       const id = generateEntityId(undefined, "ordli")
       if (offer_id) offerByLine.push({ line_id: id, offer_id })
       return { ...item, id, subtitle: item.subtitle ?? undefined, thumbnail: item.thumbnail ?? undefined, requires_shipping: true }
@@ -72,7 +72,7 @@ const createDeskRecordsStep = createStep(
     { input, orders }: { input: CreateDeskOrdersInput; orders: { id: string; display_id?: number }[] },
     { container }
   ) => {
-    const { desk } = services(container)
+    const { desk, site } = services(container)
     const f = input.fulfilment
     const records = await desk.createDeskOrders(
       orders.map((order, i) => {
@@ -90,11 +90,19 @@ const createDeskRecordsStep = createStep(
     const events = await desk.createDeskEvents(
       orders.map((o) => ({ order_id: o.id, to_status: "placed", actor: "buyer" as const, actor_id: input.customer_id }))
     )
-    return new StepResponse(records, { records: records.map((r) => r.id), events: events.map((e) => e.id) })
+    const jobs = orders.flatMap((order, i) => (input.drafts[i].jobs ?? []).map((job) => ({
+      ...job, order_id: order.id, seller_id: input.drafts[i].seller_id, customer_id: input.customer_id, with_order: true,
+      // A listed price is agreed by ordering. Anything else waits for the workshop.
+      status: job.price === null ? ("asked" as const) : ("agreed" as const), agreed_at: job.price === null ? null : new Date(),
+      site_address: f.site_address ?? null, lat: f.lat ?? null, lng: f.lng ?? null,
+    })))
+    const made = jobs.length ? await site.createSiteJobs(jobs) : []
+    return new StepResponse(records, { records: records.map((r) => r.id), events: events.map((e) => e.id), jobs: made.map((j) => j.id) })
   },
   async (ids, { container }) => {
     if (!ids) return
-    const { desk } = services(container)
+    const { desk, site } = services(container)
+    if (ids.jobs.length) await site.deleteSiteJobs(ids.jobs)
     await desk.deleteDeskOrders(ids.records)
     await desk.deleteDeskEvents(ids.events)
   }
