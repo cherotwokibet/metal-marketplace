@@ -56,8 +56,13 @@ export function SearchBox({ id, big, start = "" }: { id: string; big?: boolean; 
   function focus() {
     setOpen(true)
     if (!items) loadItems().then(setItems).catch(() => { /* the form still works */ })
-    // The keyboard covers half a phone, so the box moves up to leave room for the answers.
-    if (big && window.matchMedia("(max-width: 47.99rem)").matches) box.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+    // On a phone the keyboard is about to cover the lower half. The page moves up now if the answers would have no room, and never while someone types.
+    if (big && window.matchMedia("(max-width: 47.99rem)").matches) setTimeout(() => {
+      if (!box.current) return
+      const { top, bottom } = box.current.getBoundingClientRect()
+      const header = document.querySelector("header")?.offsetHeight ?? 0
+      if (window.innerHeight * 0.55 - bottom < 240 && top > header + 16) window.scrollBy({ top: top - header - 16, behavior: "instant" })
+    })
   }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape" && showing) { e.preventDefault(); close(); return }

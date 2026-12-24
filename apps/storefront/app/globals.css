@@ -22,7 +22,10 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 6rem; }
+html { -webkit-text-size-adjust: 100%; }
+/* Keeps what someone jumps or tabs to clear of the header. Not scroll-padding on the page: with that,
+   the browser scrolls up at every letter typed in the header's own search box. */
+main :is([id], a, button, input, select, textarea) { scroll-margin-top: 6rem; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.55 var(--body); min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
 h1, h2, h3 { font-family: var(--head); font-stretch: 112%; line-height: 1.15; margin: 0; text-wrap: balance; font-weight: 700; letter-spacing: -.015em; }
 h1 { font-size: clamp(1.8rem, 1.4rem + 1.9vw, 2.75rem); }
@@ -316,7 +319,8 @@ summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
 /* Search */
 .search-box { position: relative; min-width: 0; }
 .search input::-webkit-search-cancel-button { cursor: pointer; }
-.search-box.big { max-width: 40rem; width: 100%; scroll-margin-top: 5rem; }
+.search-box.big { max-width: 40rem; width: 100%; }
+.big .search input { scroll-margin-top: 0; }
 .big .search { background: #fff; padding: .35rem; box-shadow: var(--float); }
 .big .search input:not([type=radio]):not([type=file]):not([type=checkbox]) { min-height: 3.1rem; font-size: 1.125rem; }
 .big .search button { width: 4rem; }
@@ -330,7 +334,7 @@ summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
 .examples { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .6rem; }
 .examples a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .3rem 1rem; border-radius: 99px; background: rgb(14 17 19 / .55); border: 1.5px solid rgb(255 255 255 / .55); color: #fff; font-weight: 550; font-size: .9375rem; text-decoration: none; } .examples a:hover { background: #fff; color: var(--ink); }
 /* The home page starts with its own box, so the one at the top waits until that has scrolled away. */
-.search-slot.home:not(.on) { visibility: hidden; }
+.search-slot.home:not(.on, :focus-within) { visibility: hidden; }
 @media (max-width: 47.99rem) {
   .search-slot.home { position: absolute; top: 100%; left: 0; right: 0; padding: 0 1rem .8rem; background: var(--card); box-shadow: 0 1px 0 var(--line); }
 }
