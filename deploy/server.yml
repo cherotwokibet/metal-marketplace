@@ -28,7 +28,8 @@ services:
       SITE_URL: ${SITE_URL:?Set SITE_URL in deploy/.env}
       API_URL: ${API_URL:?Set API_URL in deploy/.env}
       CADDY_GLOBAL: ${CADDY_GLOBAL:-}
-    ports: ["80:80", "443:443", "443:443/udp"]
+    # WEB_ADDRESS (like "127.0.0.1:") limits this to one address. Empty means every address, as a real server needs.
+    ports: ["${WEB_ADDRESS:-}80:80", "${WEB_ADDRESS:-}443:443", "${WEB_ADDRESS:-}443:443/udp"]
     volumes: [./deploy/Caddyfile:/etc/caddy/Caddyfile:ro, caddy:/data]
     depends_on: [api, storefront]
 volumes: { caddy: {} }
