@@ -48,7 +48,7 @@ describe("short map links", () => {
 describe("a pin with an address", () => {
   const quote = { buyer_name: "A", category: "gates", item_type: "Gate", description: "x", material: "Steel", site_address: "Langas" }
   const job = { kind: "repair", covers: "The lock is stuck", site_address: "Langas" }
-  const order = (pin: object) => ({ key: "7b0c8f0e-5d0b-4a55-9d3a-0a6d0c1f2e3d", buyer_name: "A", lines: [{ offer_id: "o", quantity: 1 }], fulfilment: { method: "pickup", ...pin } })
+  const order = (pin: object) => ({ key: "7b0c8f0e-5d0b-4a55-9d3a-0a6d0c1f2e3d", buyer_name: "A", lines: [{ offer_id: "o", quantity: 1 }], fulfilment: { method: "pickup", site_address: "Langas", ...pin } })
   const forms: [string, (pin: object) => { success: boolean }][] = [
     ["quote request", (pin) => quoteRequest.safeParse({ ...quote, ...pin })], ["repair", (pin) => askSiteJob.safeParse({ ...job, ...pin })],
     ["order", (pin) => placeOrder.safeParse(order(pin))], ["workshop's own details", (pin) => workshopSelf.safeParse(pin)], ["workshop check", (pin) => workshopAdmin.safeParse(pin)],
@@ -60,5 +60,9 @@ describe("a pin with an address", () => {
     expect(check({ lat: 0.5204 }).success).toBe(false)
     expect(check({ lat: null, lng: 35.2711 }).success).toBe(false)
     expect(check({ lat: 51.5, lng: -0.1 }).success).toBe(false)
+  })
+  it("needs the written address on an order too", () => {
+    expect(placeOrder.safeParse(order({ site_address: "", lat: 0.5204, lng: 35.2711 })).success).toBe(false)
+    expect(placeOrder.safeParse(order({ site_address: null })).success).toBe(true)
   })
 })

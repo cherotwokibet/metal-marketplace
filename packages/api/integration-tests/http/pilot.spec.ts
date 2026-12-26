@@ -254,6 +254,13 @@ medusaIntegrationTestRunner({
       const buyer = await signIn("0711000008")
       const res = await place(buyer, [{ offer_id: item("steel-security-door").offer_id, quantity: 10 }])
       expect(res.message).toMatch("orders up to KES 100,000")
+      // A quote over the limit is stopped when it is sent, not when the buyer tries to accept it.
+      const { request } = await ok("post", "/store/metal/me/quote-requests", buyer, {
+        buyer_name: "Test Buyer", category: "gates", item_type: "Gate", description: "Plain gate", material: "Mild steel", site_address: "Langas",
+      })
+      const quote = (amount: number) => call("post", `/vendor/metal/quote-requests/${request.id}/quote`, gates, { lines: [{ kind: "material", label: "Steel", amount }], lead_time_days: 5, size_class: "L" })
+      expect(await quote(100_001)).toMatchObject({ message: "New workshops can take orders up to KES 100,000. Call our office to raise your limit." })
+      expect((await quote(100_000)).status).toBeLessThan(300)
     })
 
     it("runs a custom job from request to deposit, and one quote makes one order", async () => {
@@ -660,6 +667,8 @@ medusaIntegrationTestRunner({
       }
       const [half] = [await place(buyer, [{ offer_id: item("window-frame-4x4").offer_id, quantity: 1 }], { method: "pickup", lat: 0.52 })]
       expect(half).toMatchObject({ status: 400, message: "Fulfilment: Put the pin on the map again" })
+      const stray = await place(buyer, [{ offer_id: item("window-frame-4x4").offer_id, quantity: 1 }], { method: "pickup", ...pin })
+      expect(stray).toMatchObject({ status: 400, message: "Fulfilment: Type the address that goes with the pin" })
     })
 
     it("looks up only Google's short links, for people who are signed in", async () => {

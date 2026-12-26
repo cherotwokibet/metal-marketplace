@@ -1,6 +1,6 @@
 "use client"
 import Link from "next/link"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { addToBasket } from "@/lib/client"
 import { holdFiles } from "@/lib/held-files"
 import { estimate, isVideo, kes } from "@/lib/format"
@@ -28,6 +28,8 @@ export function SizePicker({ item, children, start }: Props) {
   // A new key clears the pictures once they are in the basket.
   const [round, setRound] = useState(0)
   const [tried, setTried] = useState(false)
+  // Keeping the pictures takes a moment, and a second tap in that time must not add the item again.
+  const adding = useRef(false)
   // The drawing shows the size as it is typed, so it comes forward as soon as there is one.
   const pictures = item.images.length ? item.images : item.thumbnail ? [item.thumbnail] : []
   const views = [...pictures, ...item.videos]
@@ -43,12 +45,17 @@ export function SizePicker({ item, children, start }: Props) {
 
   async function add() {
     setTried(true)
-    if ("problem" in result) return
-    addToBasket({ offer_id: item.offer_id, handle: item.handle, workshop: item.workshop.handle, title: item.title, category, quantity, width_mm: w, height_mm: h, design_note: note.trim(), held_files: await holdFiles(picked.held) })
-    setNote("")
-    setPicked(nothingPicked)
-    setRound(round + 1)
-    setAdded(true)
+    if ("problem" in result || adding.current) return
+    adding.current = true
+    try {
+      addToBasket({ offer_id: item.offer_id, handle: item.handle, workshop: item.workshop.handle, title: item.title, category, quantity, width_mm: w, height_mm: h, design_note: note.trim(), held_files: await holdFiles(picked.held) })
+      setNote("")
+      setPicked(nothingPicked)
+      setRound(round + 1)
+      setAdded(true)
+    } finally {
+      adding.current = false
+    }
   }
 
   const size = (id: string, name: string, value: string, set: (v: string) => void, min: number | null, max: number | null) => (
