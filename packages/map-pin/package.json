@@ -1,0 +1,17 @@
+{
+  "name": "@acme/map-pin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./place": "./src/place.ts",
+    "./pin.css": "./src/pin.css"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.21"
+  }
+}

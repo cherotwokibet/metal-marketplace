@@ -556,6 +556,7 @@ export type Routes = {
                     void: typeof import("../src/api/admin/metal/payments/[id]/void/route");
                 };
             };
+            place: typeof import("../src/api/admin/metal/place/route");
             siteJobs: typeof import("../src/api/admin/metal/site-jobs/route") & {
                 $id: {
                     answer: typeof import("../src/api/admin/metal/site-jobs/[id]/answer/route");
@@ -759,6 +760,7 @@ export type Routes = {
                         siteJobs: typeof import("../src/api/store/metal/me/orders/[id]/site-jobs/route");
                     };
                 };
+                place: typeof import("../src/api/store/metal/me/place/route");
                 quoteRequests: typeof import("../src/api/store/metal/me/quote-requests/route") & {
                     $id: typeof import("../src/api/store/metal/me/quote-requests/[id]/route") & {
                         cancel: typeof import("../src/api/store/metal/me/quote-requests/[id]/cancel/route");
@@ -1104,6 +1106,7 @@ export type Routes = {
                     payments: typeof import("../src/api/vendor/metal/orders/[id]/payments/route");
                 };
             };
+            place: typeof import("../src/api/vendor/metal/place/route");
             pricing: typeof import("../src/api/vendor/metal/pricing/route") & {
                 $offerId: typeof import("../src/api/vendor/metal/pricing/[offer_id]/route") & {
                     media: typeof import("../src/api/vendor/metal/pricing/[offer_id]/media/route");

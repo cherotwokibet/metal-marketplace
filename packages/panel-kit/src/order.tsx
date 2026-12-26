@@ -1,7 +1,7 @@
 import { Badge, Button, Input, Text } from "@medusajs/ui"
 import { type ReactNode, useState } from "react"
 import {
-  Card, Columns, dayTime, type Dispute, Facts, Field, FilePicker, Form, kes, OrderStatus, Phone, Photos, Row, Select, Stack, STATUS,
+  Card, Columns, dayTime, type Dispute, Facts, Field, FilePicker, Form, kes, mapFact, OrderStatus, Phone, Photos, Row, Select, Stack, STATUS,
   type Status, uploadFiles, useAction, useCall, useForm, useMay, whole,
 } from "./index"
 
@@ -85,7 +85,7 @@ export function OrderWork({ order: o, role, children }: { order: OrderDetail; ro
             <Facts rows={[
               ["Buyer", o.buyer_name], ["Phone", o.buyer_phone && <Phone number={o.buyer_phone} />], ["Workshop", role === "admin" ? o.workshop?.name : null],
               ["Getting it by", METHOD[o.method]], ["Area", o.zone_name], ["Address", o.site_address],
-              ["Map", o.lat && o.lng ? <a className="text-ui-fg-interactive" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`}>Open location</a> : null],
+              ["Map", mapFact(o)],
               ["Buyer's note", o.buyer_note], ["Rider", o.rider_name && <>{o.rider_name} {o.rider_phone && <Phone number={o.rider_phone} />}</>],
               ["Code", o.code && role === "admin" ? <strong>{o.code}</strong> : null], ["Cancelled because", o.cancel_reason],
             ]} />

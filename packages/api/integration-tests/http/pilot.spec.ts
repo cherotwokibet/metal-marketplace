@@ -637,6 +637,46 @@ medusaIntegrationTestRunner({
       expect((await call("get", `/vendor/metal/orders/${id}`, anchor)).status).toBe(404)
     })
 
+    it("carries the buyer's pin from the quote request to the work, and hides it until a workshop wins", async () => {
+      const buyer = await signIn("0711000061")
+      const pin = { lat: 0.5204, lng: 35.2711 }
+      const { request } = await ok("post", "/store/metal/me/quote-requests", buyer, {
+        buyer_name: "Pin Buyer", category: "gates", item_type: "Gate", description: "Plain gate", material: "Steel", site_address: "Kapsoya", site_work: ["installation"], ...pin,
+      })
+      const seen = async () => (await ok("get", "/vendor/metal/quote-requests", gates)).requests.find((r: Any) => r.id === request.id)
+      expect(await seen()).toMatchObject({ site_address: "Kapsoya", lat: null, lng: null })
+      await ok("post", `/vendor/metal/quote-requests/${request.id}/quote`, gates, {
+        lines: [{ kind: "material", label: "Steel", amount: 30_000 }, { kind: "installation", label: "Fitting", amount: 5000 }], lead_time_days: 5, size_class: "L",
+      })
+      const view = (await ok("get", `/store/metal/me/quote-requests/${request.id}`, buyer)).request
+      expect(view.lat).toBeCloseTo(pin.lat, 5)
+      const quote = view.workshops.find((w: Any) => w.quote).quote
+      const { order_id: id } = await ok("post", `/store/metal/me/quotes/${quote.id}/accept`, buyer, { fulfilment: { method: "pickup" }, seen_at: quote.updated_at })
+      const order = await mine(buyer, id)
+      expect(order.site_address).toBe("Kapsoya")
+      for (const at of [order, order.site_jobs[0], await seen()]) {
+        expect(at.lat).toBeCloseTo(pin.lat, 5)
+        expect(at.lng).toBeCloseTo(pin.lng, 5)
+      }
+      const [half] = [await place(buyer, [{ offer_id: item("window-frame-4x4").offer_id, quantity: 1 }], { method: "pickup", lat: 0.52 })]
+      expect(half).toMatchObject({ status: 400, message: "Fulfilment: Put the pin on the map again" })
+    })
+
+    it("looks up only Google's short links, for people who are signed in", async () => {
+      const buyer = await signIn("0711000062")
+      const link = "https://example.com/maps"
+      expect((await call("post", "/store/metal/me/place", pub, { link })).status).toBe(401)
+      for (const [url, who] of [["/store/metal/me/place", buyer], ["/vendor/metal/place", gates], ["/admin/metal/place", admin]] as const) {
+        expect(await call("post", url, who, { link })).toMatchObject({ status: 400, message: "Link: Paste a link from Google Maps" })
+      }
+    })
+
+    it("lets a workshop put its own pin on the map", async () => {
+      const { profile } = await ok("post", "/vendor/metal/profile", windows, { lat: 0.5312, lng: 35.2487 })
+      expect(profile.lat).toBeCloseTo(0.5312, 5)
+      expect((await call("post", "/vendor/metal/profile", windows, { lat: 0.5312 })).status).toBe(400)
+    })
+
     it("verifies a workshop only when every check is in, and keeps documents encrypted", async () => {
       const seller = gates.headers["x-seller-id"]
       expect((await call("post", `/admin/metal/workshops/${seller}/verify`, admin)).message).toMatch("Still missing")

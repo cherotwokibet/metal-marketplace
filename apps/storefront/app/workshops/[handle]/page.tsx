@@ -1,3 +1,5 @@
+import { PinLink } from "@acme/map-pin"
+import { spotOf } from "@acme/map-pin/place"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -35,7 +37,7 @@ export default async function WorkshopPage({ params }: Props) {
         </div>
         {w.description && <p>{w.description}</p>}
         <dl className="specs">
-          {w.address && <><dt>Address</dt><dd>{w.address}</dd></>}
+          {w.address && <><dt>Address</dt><dd>{w.address} <PinLink spot={spotOf(w)} /></dd></>}
           {w.opening_hours && <><dt>Open</dt><dd>{w.opening_hours}</dd></>}
           <dt>Makes</dt><dd>{w.categories.map((c) => WORK_NAMES[c] ?? c).join(", ")}</dd>
         </dl>

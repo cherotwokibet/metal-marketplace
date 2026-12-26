@@ -38,6 +38,8 @@ Checks:
 - Some iPhone videos (HEVC) don't play in every browser. Ask the buyer to send it again in the phone's "Most compatible" camera format.
 - Pictures and videos chosen before sign-in stay in the buyer's own browser until they sign in to order. They are lost if the buyer clears it or changes phone.
 - Messages on an order refresh every 30 seconds, not at once.
+- Map pictures come from OpenStreetMap's free servers. They promise no uptime and may refuse a busy shop. Then move to a paid map host by changing `TILES` in `packages/map-pin/src/index.tsx`.
+- The map can't be searched by place name. People use their location, move the map, or paste a Google Maps link.
 - Installation and repairs are booked for a day, not an hour, and nothing stops a workshop from booking two jobs on one day.
 - A wrong payment on installation or repair work can't be removed in the panel yet.
 - Everything is on one server. If it fails, the marketplace is offline until a new server is set up from the backup.

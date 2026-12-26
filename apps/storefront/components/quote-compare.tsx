@@ -11,7 +11,7 @@ import { RatingText } from "./item-card"
 export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones: Zone[] }) {
   const router = useRouter()
   const [accepting, setAccepting] = useState("")
-  const [fulfilment, setFulfilment] = useState({ ...noFulfilment, site_address: request.site_address })
+  const [fulfilment, setFulfilment] = useState({ ...noFulfilment, site_address: request.site_address, lat: request.lat, lng: request.lng })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const open = request.status === "open"

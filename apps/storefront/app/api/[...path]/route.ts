@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { backendHeaders, backendUrl, TOKEN_COOKIE } from "@/lib/server"
 
 /** Only these go through, so this route can't be used to reach the rest of the backend. */
-const ALLOWED = /^(price|phone\/(request|verify)|me\/(orders|quote-requests|quotes|uploads|site-jobs)(\/[A-Za-z0-9_-]+){0,2})$/
+const ALLOWED = /^(price|phone\/(request|verify)|me\/(place|orders|quote-requests|quotes|uploads|site-jobs)(\/[A-Za-z0-9_-]+){0,2})$/
 
 async function forward(req: NextRequest, path: string[]) {
   const target = path.join("/")

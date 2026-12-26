@@ -1,10 +1,12 @@
 "use client"
+import { PinLink, spotOf } from "@acme/map-pin"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { api, type ApiError } from "@/lib/client"
 import { day, kes, paymentMethod } from "@/lib/format"
 import { SITE_WORK, todayInNairobi, visitDay } from "@/lib/site-work"
 import type { Order, SiteJob, SiteKind } from "@/lib/types"
+import { AddressField, type Place } from "./address-field"
 import { Media } from "./media"
 import { MediaPicker, nothingPicked } from "./media-picker"
 
@@ -64,7 +66,7 @@ function Job({ job: j, order: o }: { job: SiteJob; order: Order }) {
           <dd className="num">{j.price === null ? `${workshop} will ${waiting ? "tell you after our call" : "answer you here"}` : j.price === 0 ? "Nothing extra to pay" : <><strong>{kes(j.price)}</strong>{j.status !== "done" && ", paid after the work"}</>}</dd>
           {j.visit_on && <><dt>Day</dt><dd>{visitDay(j.visit_on)}</dd></>}
           {!j.visit_on && j.wanted_on && <><dt>You asked for</dt><dd>{visitDay(j.wanted_on)}</dd></>}
-          {j.site_address && <><dt>Where</dt><dd>{j.site_address}</dd></>}
+          {j.site_address && <><dt>Where</dt><dd>{j.site_address} <PinLink spot={spotOf(j)}>See the pin</PinLink></dd></>}
           {j.offer_note && <><dt>Workshop's note</dt><dd className="lines">{j.offer_note}</dd></>}
           {j.payment && <><dt>Paid</dt><dd>{day(j.payment.received_at)}, {paymentMethod[j.payment.method] ?? j.payment.method}</dd></>}
         </dl>
@@ -93,7 +95,7 @@ function Ask({ order: o, covered, onDone }: { order: Order; covered: boolean; on
   const router = useRouter()
   const [kind, setKind] = useState<SiteKind>(o.can_ask[0])
   const [covers, setCovers] = useState("")
-  const [address, setAddress] = useState(o.site_address ?? "")
+  const [place, setPlace] = useState<Place>({ site_address: o.site_address ?? "", lat: o.lat, lng: o.lng })
   const [wanted, setWanted] = useState("")
   const [picked, setPicked] = useState(nothingPicked)
   const [busy, setBusy] = useState(false)
@@ -103,7 +105,7 @@ function Ask({ order: o, covered, onDone }: { order: Order; covered: boolean; on
     setBusy(true)
     setError("")
     try {
-      await api(`me/orders/${o.order_id}/site-jobs`, { kind, covers, site_address: address, wanted_on: wanted || null, files: picked.files })
+      await api(`me/orders/${o.order_id}/site-jobs`, { kind, covers, ...place, wanted_on: wanted || null, files: picked.files })
       onDone()
       router.refresh()
     } catch (e) {
@@ -127,7 +129,7 @@ function Ask({ order: o, covered, onDone }: { order: Order; covered: boolean; on
         <textarea id="covers" required maxLength={1000} rows={3} value={covers} onChange={(e) => setCovers(e.target.value)} placeholder={kind === "repair" ? "The gate drags on the ground when it opens" : "Two windows on the ground floor, brick wall"} style={{ minHeight: "5rem" }} />
       </div>
       <MediaPicker onChange={setPicked} label="Pictures or a video" hint="They help the workshop bring the right tools." />
-      <div className="field"><label htmlFor="ask-address">Where is it?</label><input id="ask-address" required maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
+      <AddressField id="ask-address" label="Where is it?" value={place} onChange={(change) => setPlace((p) => ({ ...p, ...change }))} />
       <div className="field"><label htmlFor="wanted">Best day for you <span className="hint">Optional</span></label><input id="wanted" type="date" min={todayInNairobi()} value={wanted} onChange={(e) => setWanted(e.target.value)} /></div>
       <p className="notice">The workshop answers with a price and a day. Nothing is booked until you say yes{covered && kind === "repair" ? ", unless it's free" : ""}.</p>
       {error && <p role="alert" className="error">{error}</p>}

@@ -223,8 +223,9 @@ export const acceptQuoteWorkflow = createWorkflow("accept-quote", function (inpu
       key: `quote-request:${drafted.request.id}`, customer_id: input.customer_id,
       buyer_name: drafted.request.buyer_name, buyer_phone: drafted.request.buyer_phone,
       // Work at their place needs an address, also when the buyer collects the item.
-      fulfilment: drafted.draft.jobs?.length
-        ? { ...input.fulfilment, site_address: input.fulfilment.site_address ?? drafted.request.site_address } : input.fulfilment,
+      // The request's pin comes only with the request's address, so the two never point to different places.
+      fulfilment: drafted.draft.jobs?.length && !input.fulfilment.site_address
+        ? { ...input.fulfilment, site_address: drafted.request.site_address, lat: drafted.request.lat, lng: drafted.request.lng } : input.fulfilment,
       drafts: [drafted.draft],
     })),
   })

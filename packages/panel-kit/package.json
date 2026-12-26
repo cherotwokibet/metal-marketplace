@@ -8,6 +8,7 @@
     "./theme.css": "./src/theme.css"
   },
   "dependencies": {
+    "@acme/map-pin": "workspace:*",
     "@fontsource-variable/archivo": "^5.3.1"
   }
 }

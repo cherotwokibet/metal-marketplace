@@ -12,11 +12,12 @@ A metalwork marketplace for an Eldoret pilot. Read `README.md` first, then `docs
 - An order with a design, and every custom job, needs a job sheet that the buyer agreed to before it can become `preparing`. The rules are in `lib/agreement.ts`. Only `workflows/job-sheets.ts` changes the agreed price.
 - Buyer, workshop and staff share one conversation per order (`OrderMessage`). Uploaded videos go through `storeVideo` in `lib/files.ts`, never through the JSON upload.
 - Installation, repairs and other work at the buyer's place are `SiteJob`s (module `site-work`), priced and paid apart from the order total. Changes go through `workflows/site-jobs.ts`, and the rules are in `lib/site-work.ts`. A price the buyer hasn't agreed to always needs their yes.
+- Every form that takes an address also takes a map pin: `AddressField` in the storefront, `PlacePin` in the panels, both from `packages/map-pin`. The pin is optional, and `lat` and `lng` are saved together or not at all.
 - Money is whole Kenya shillings, as integers. Prices are always worked out on the server.
 - Commission comes from our own `commission_entry` table. Mercur's commission is set to zero.
 - Who may do what is in `lib/access.ts`. A new `/admin/metal` or `/vendor/metal` route needs a rule there, because a route without one is refused. Hide the matching buttons in the panels with `may(...)`.
 - Sample pictures are made for this project (with AI, from our own descriptions) and labelled as samples. Never copy photos from other fabricators' sites.
-- Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number before a quote is accepted.
+- Workshops must never see: orders still at `placed`, the handover code, or a buyer's phone number or map pin before a quote is accepted.
 - Mercur's own order and payment routes are closed to workshops and read-only for staff (`lib/access.ts`), because they skip these rules.
 - The shop search is `apps/storefront/lib/search.ts`: plain code with no outside service. When a buyer's word finds nothing, add it to `MEANINGS` with a case in `lib/search.test.ts`.
 - The home page is for finding an item. Sizes, prices and ordering belong on the item's own page.
@@ -41,6 +42,7 @@ The docs cover the domain model (sellers, products, offers, attributes, commissi
 ├── apps/vendor/          # Vendor portal — seller dashboard
 ├── apps/storefront/      # Next.js storefront for buyers
 ├── packages/panel-kit/   # Shared pieces of the two panels
+├── packages/map-pin/     # The map pin, used by the storefront and both panels
 └── blocks.json           # Block configuration and registry aliases
 ```
 

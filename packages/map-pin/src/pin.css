@@ -1,0 +1,36 @@
+/* The map pin, in the shop and in both panels. It carries its own colours because the three use different style systems. */
+@import "leaflet/dist/leaflet.css";
+
+.pin { --pin-red: #a23a1e; --pin-deep: #7f2b14; --pin-ink: #15191c; --pin-soft: #5b656c; --pin-edge: #c3cace; --pin-paper: #fff; --pin-good: #17693f; --pin-bad: #8d1f14; display: grid; gap: .3rem; }
+.dark .pin { --pin-deep: #f09a7f; --pin-ink: #f4f4f5; --pin-soft: #a1a1aa; --pin-edge: #52525b; --pin-paper: #212124; --pin-good: #7fd3a4; --pin-bad: #ffa59e; }
+.pin-row { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1rem; }
+.pin button { font: inherit; cursor: pointer; }
+.pin button:disabled { opacity: .55; cursor: not-allowed; }
+.pin .pin-button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.75rem; padding: .5rem 1rem; border: 1.5px solid var(--pin-edge); border-radius: 10px; background: var(--pin-paper); color: var(--pin-ink); font-weight: 600; }
+.pin .pin-button:hover:not(:disabled) { border-color: var(--pin-ink); }
+.pin .pin-link { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--pin-deep); font-weight: 550; text-decoration: underline; text-underline-offset: .18em; }
+.pin-set { display: inline-flex; align-items: center; gap: .35rem; color: var(--pin-good); font-weight: 650; }
+.pin-hint { color: var(--pin-soft); font-size: .9375em; }
+.pin-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pin-dialog { position: fixed; inset: 0; margin: auto; width: min(44rem, 100vw); height: min(46rem, 100dvh); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 16px; background: var(--pin-paper); color: var(--pin-ink); overflow: hidden; font-size: 1rem; line-height: 1.45; text-align: left; }
+.pin-dialog[open] { display: flex; flex-direction: column; }
+.pin-dialog::backdrop { background: rgb(21 25 28 / .55); }
+.pin-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .5rem .5rem 1.1rem; }
+.pin-head h2 { margin: 0; font-size: 1.2rem; line-height: 1.2; font-weight: 700; }
+.pin .pin-close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none; color: inherit; }
+/* Its own layer, so Leaflet's high z-index values stay inside. */
+.pin-map { position: relative; flex: 1; min-height: 11rem; isolation: isolate; }
+.pin-canvas { position: absolute; inset: 0; background: #e9edef; }
+.pin-canvas img { max-width: none; }
+.pin-marker { position: absolute; left: 50%; top: 50%; z-index: 1000; transform: translate(-50%, -97.6%); pointer-events: none; filter: drop-shadow(0 2px 3px rgb(21 25 28 / .4)); }
+.pin .pin-me { position: absolute; right: .75rem; top: .75rem; z-index: 1000; box-shadow: 0 2px 10px rgb(21 25 28 / .25); }
+.pin-foot { display: grid; gap: .6rem; padding: .85rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); }
+.pin-foot p { margin: 0; max-width: none; }
+.pin-foot .pin-wrong { color: var(--pin-bad); font-weight: 550; }
+.pin-foot summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--pin-deep); font-weight: 550; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.pin-paste { display: flex; gap: .5rem; }
+.pin-paste input { flex: 1; min-width: 0; min-height: 2.75rem; padding: .5rem .75rem; border: 1.5px solid var(--pin-edge); border-radius: 10px; background: var(--pin-paper); color: inherit; font: inherit; }
+.pin .pin-use { min-height: 3rem; border-color: var(--pin-red); background: var(--pin-red); color: #fff; }
+.pin .pin-use:hover:not(:disabled) { border-color: #7f2b14; background: #7f2b14; }
+@media (max-width: 47.99rem) { .pin-dialog { width: 100vw; height: 100dvh; border-radius: 0; } }

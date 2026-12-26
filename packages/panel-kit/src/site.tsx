@@ -1,7 +1,7 @@
 import { Badge, Button, Input, Text } from "@medusajs/ui"
 import { useState } from "react"
 import {
-  Card, Columns, dayTime, Facts, Field, FilePicker, Form, kes, Phone, Photos, Row, Select, Stack, uploadFiles, useAction, useCall, useForm, useMay, whole,
+  Card, Columns, dayTime, Facts, Field, FilePicker, Form, kes, mapFact, Phone, Photos, Row, Select, Stack, uploadFiles, useAction, useCall, useForm, useMay, whole,
 } from "./index"
 import { PAID_BY, type OrderDetail } from "./order"
 
@@ -53,7 +53,7 @@ export function SiteJobWork({ job: j, order: o, role }: { job: SiteJob; order: O
       <Photos urls={j.files} />
       <Facts rows={[
         ["Price", price(j)], ["Day", j.visit_on && visitDay(j.visit_on)], ["Buyer asked for", !j.visit_on && j.wanted_on ? visitDay(j.wanted_on) : null], ["Where", j.site_address],
-        ["Map", j.lat && j.lng ? <a className="text-ui-fg-interactive" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${j.lat},${j.lng}`}>Open location</a> : null],
+        ["Map", mapFact(j)],
         ["Note to the buyer", j.offer_note], ["Paid", j.payment && `${kes(j.payment.amount)}, ${PAID_BY[j.payment.method] ?? j.payment.method}${j.payment.mpesa_code ? ` ${j.payment.mpesa_code}` : ""}, taken by ${j.payment.received_by}`],
         ["Done", j.done_at && dayTime(j.done_at)], ["What was done", j.done_note], ["Cancelled because", j.cancel_reason],
       ]} />

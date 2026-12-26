@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react"
 import { api, type ApiError } from "@/lib/client"
 import { MAX_QUANTITY } from "@/lib/format"
 import { SITE_WORK } from "@/lib/site-work"
+import { AddressField, noPlace } from "./address-field"
 import { MediaPicker, nothingPicked } from "./media-picker"
 import { SignIn } from "./sign-in"
 
@@ -17,6 +18,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
   const router = useRouter()
   const [ready, setReady] = useState(signedIn)
   const [files, setFiles] = useState(nothingPicked)
+  const [place, setPlace] = useState(noPlace)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -31,7 +33,7 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
       const { request } = await api<{ request: { id: string } }>("me/quote-requests", {
         buyer_name: text("buyer_name"), category: text("category"), item_type: text("item_type"), description: text("description"),
         width_mm: number("width_mm"), height_mm: number("height_mm"), quantity: number("quantity") ?? 1,
-        material: text("material"), finish: text("finish"), site_address: text("site_address"), needed_by: text("needed_by") || null,
+        material: text("material"), finish: text("finish"), ...place, needed_by: text("needed_by") || null,
         photos: files.files, site_work: form.getAll("site_work"),
       })
       router.push(`/quotes/${request.id}?new=1`)
@@ -88,7 +90,8 @@ export function QuoteForm({ categories, signedIn, start }: Props) {
               </label>
             ))}
           </fieldset>
-          <div className="field"><label htmlFor="site_address">Where is it for?</label><input id="site_address" name="site_address" required maxLength={300} placeholder="Estate or road, and town" /></div>
+          <AddressField id="site_address" label="Where is it for?" placeholder="Estate or road, and town" value={place} onChange={(change) => setPlace((p) => ({ ...p, ...change }))}
+            pinHint="Optional. Only the workshop you choose sees the exact spot." />
           <div className="field"><label htmlFor="needed_by">Needed by <span className="hint">Optional</span></label><input id="needed_by" name="needed_by" type="date" min={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())} /></div>
           <div className="field"><label htmlFor="buyer_name">Your name</label><input id="buyer_name" name="buyer_name" autoComplete="name" required maxLength={80} /></div>
           {error && <p role="alert" className="error">{error}</p>}
