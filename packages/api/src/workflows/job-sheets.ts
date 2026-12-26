@@ -32,7 +32,7 @@ const saveSheetStep = createStep(
     if (!SHEET_STAGES.includes(order.status)) throw notAllowed("A job sheet can be sent after the order is confirmed and until the item is ready")
     const paid = paidTotal(await payments.listPaymentRecords({ order_id: order.order_id }, { take: 1000 }))
     const { items_total, total } = ruled(() => sheetTotals(order, input, paid))
-    if (input.price_change > 0) await assertTrialLimits(container, [{ seller_id: order.seller_id, items_total }])
+    if (input.price_change > 0) await assertTrialLimits(container, [{ seller_id: order.seller_id, items_total }], "workshop")
 
     const earlier = await desk.listJobSheets({ order_id: order.order_id }, { take: 1000 })
     // The sheet that was agreed stands until the buyer agrees to this one.

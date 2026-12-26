@@ -49,9 +49,10 @@ export const offerMedia = z.object({ media: z.array(photo).max(12, "An item can 
 /** What the buyer wants different, in words, pictures and videos. */
 const designedLines = basket(line.extend({ design_note: optionalText(2000), design_files: photos }))
 const method = z.enum(["pickup", "delivery", "courier"])
+/** A pin goes with a written address, so an order they collect never gives the workshop their home. */
 const fulfilment = z.object({
   method, zone_id: optionalText(60), site_address: optionalText(300), lat, lng, note: optionalText(500),
-}).refine(wholePin, HALF)
+}).refine(wholePin, HALF).refine((f) => !!f.site_address || (f.lat ?? null) === null, "Type the address that goes with the pin")
 
 export const priceRequest = z.object({ lines, method, zone_id: optionalText(60) })
 export const placeOrder = z.object({ key: z.uuid(), buyer_name: text(80), lines: designedLines, fulfilment })

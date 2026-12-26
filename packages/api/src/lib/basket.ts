@@ -105,16 +105,17 @@ export async function priceBasket(
 }
 
 /** New workshops take smaller orders until the trial period ends. */
-export async function assertTrialLimits(container: MedusaContainer, drafts: Pick<OrderDraft, "seller_id" | "items_total">[]) {
+export async function assertTrialLimits(container: MedusaContainer, drafts: Pick<OrderDraft, "seller_id" | "items_total">[], reader: "buyer" | "workshop" = "buyer") {
   const profiles = await services(container).workshops.listWorkshopProfiles({ seller_id: drafts.map((d) => d.seller_id) })
   for (const d of drafts) {
     const p = profiles.find((x) => x.seller_id === d.seller_id)
     if (!p?.verified_at) throw notAllowed("This workshop isn't taking orders yet")
     const inTrial = !!p.trial_ends_at && new Date(p.trial_ends_at) > new Date()
     if (inTrial && p.trial_order_limit !== null && d.items_total > p.trial_order_limit) {
-      throw notAllowed(
-        `This workshop is new and can take orders up to KES ${p.trial_order_limit.toLocaleString("en-KE")} for now`
-      )
+      const limit = `KES ${p.trial_order_limit.toLocaleString("en-KE")}`
+      throw notAllowed(reader === "workshop"
+        ? `New workshops can take orders up to ${limit}. Call our office to raise your limit.`
+        : `This workshop is new and can take orders up to ${limit} for now`)
     }
   }
 }

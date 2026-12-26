@@ -13,14 +13,14 @@
 .pin-hint { color: var(--pin-soft); font-size: .9375em; }
 .pin-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.pin-dialog { position: fixed; inset: 0; margin: auto; width: min(44rem, 100vw); height: min(46rem, 100dvh); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 16px; background: var(--pin-paper); color: var(--pin-ink); overflow: hidden; font-size: 1rem; line-height: 1.45; text-align: left; }
+.pin-dialog { position: fixed; inset: 0; margin: auto; width: min(44rem, 100vw); height: min(46rem, 100dvh); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 16px; background: var(--pin-paper); color: var(--pin-ink); overflow: hidden auto; font-size: 1rem; line-height: 1.45; text-align: left; }
 .pin-dialog[open] { display: flex; flex-direction: column; }
 .pin-dialog::backdrop { background: rgb(21 25 28 / .55); }
-.pin-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .5rem .5rem 1.1rem; }
+.pin-head { position: sticky; top: 0; z-index: 1; flex: none; background: var(--pin-paper); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .5rem .5rem 1.1rem; }
 .pin-head h2 { margin: 0; font-size: 1.2rem; line-height: 1.2; font-weight: 700; }
 .pin .pin-close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none; color: inherit; }
 /* Its own layer, so Leaflet's high z-index values stay inside. */
-.pin-map { position: relative; flex: 1; min-height: 11rem; isolation: isolate; }
+.pin-map { position: relative; flex: 1 0 13rem; isolation: isolate; }
 .pin-canvas { position: absolute; inset: 0; background: #e9edef; }
 .pin-canvas img { max-width: none; }
 .pin-marker { position: absolute; left: 50%; top: 50%; z-index: 1000; transform: translate(-50%, -97.6%); pointer-events: none; filter: drop-shadow(0 2px 3px rgb(21 25 28 / .4)); }
@@ -31,6 +31,7 @@
 .pin-foot summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--pin-deep); font-weight: 550; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
 .pin-paste { display: flex; gap: .5rem; }
 .pin-paste input { flex: 1; min-width: 0; min-height: 2.75rem; padding: .5rem .75rem; border: 1.5px solid var(--pin-edge); border-radius: 10px; background: var(--pin-paper); color: inherit; font: inherit; }
-.pin .pin-use { min-height: 3rem; border-color: var(--pin-red); background: var(--pin-red); color: #fff; }
+/* On a short screen the box scrolls, and the button that saves the pin stays in sight. */
+.pin .pin-use { position: sticky; bottom: .5rem; min-height: 3rem; border-color: var(--pin-red); background: var(--pin-red); color: #fff; }
 .pin .pin-use:hover:not(:disabled) { border-color: #7f2b14; background: #7f2b14; }
 @media (max-width: 47.99rem) { .pin-dialog { width: 100vw; height: 100dvh; border-radius: 0; } }

@@ -103,8 +103,12 @@ const saveQuoteStep = createStep(
     if (!invite || !request) throw notFound("Quote request not found")
     if (request.status !== "open") throw notAllowed("The buyer has closed this request")
 
+    const total = input.lines.reduce((sum, l) => sum + l.amount, 0)
+    // The buyer couldn't accept a quote over the limit, so the workshop hears about it now.
+    await assertTrialLimits(container, [{ seller_id: input.seller_id, items_total: total }], "workshop")
+
     const data = {
-      ...input, lines: input.lines.map((l) => ({ ...l, label: hideContacts(l.label) })) as never, total: input.lines.reduce((sum, l) => sum + l.amount, 0),
+      ...input, lines: input.lines.map((l) => ({ ...l, label: hideContacts(l.label) })) as never, total,
       notes: input.notes ? hideContacts(input.notes) : null,
       valid_until: new Date(Date.now() + valid_days * 86_400_000), status: "sent" as const,
     }

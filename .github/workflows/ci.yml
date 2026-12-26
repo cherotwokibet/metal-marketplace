@@ -59,7 +59,8 @@ jobs:
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    env: { CHECK_CURL_OPTS: "-k", BACKUP_DIR: /tmp/backups }
+    # GitHub's machine sometimes runs its own program on 127.0.0.2:443, so the shop takes only 127.0.0.1.
+    env: { CHECK_CURL_OPTS: "-k", BACKUP_DIR: /tmp/backups, WEB_ADDRESS: "127.0.0.1:" }
     steps:
       - uses: actions/checkout@v4
       - run: bash deploy/server.sh configure shop.localhost api.shop.localhost && echo CADDY_GLOBAL=local_certs >> deploy/.env

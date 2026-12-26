@@ -5,6 +5,7 @@ import { useState } from "react"
 import { api, type ApiError } from "@/lib/client"
 import { day, kes } from "@/lib/format"
 import type { QuoteRequest, Zone } from "@/lib/types"
+import { noPlace } from "./address-field"
 import { Fulfilment, noFulfilment } from "./fulfilment"
 import { RatingText } from "./item-card"
 
@@ -25,7 +26,10 @@ export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones:
   }
   const accept = (id: string, seen_at: string) => run(async () => {
     try {
-      const order = await api<{ order_id: string }>(`me/quotes/${id}/accept`, { fulfilment, seen_at })
+      const order = await api<{ order_id: string }>(`me/quotes/${id}/accept`, {
+        // Work at their place takes the address from the request, so a job they collect sends none.
+        fulfilment: fulfilment.method === "pickup" ? { ...fulfilment, ...noPlace } : fulfilment, seen_at,
+      })
       router.push(`/orders/${order.order_id}?new=1`)
     } catch (e) {
       // The workshop may have changed the quote, so show it as it is now next to the message.
@@ -40,7 +44,7 @@ export function QuoteCompare({ request, zones }: { request: QuoteRequest; zones:
       {!quoted.length && open && <div className="panel stack-sm"><h2>No quotes yet</h2><p>Most workshops reply within a day. We'll text you.</p></div>}
       {[...quoted, ...waiting].map((w) => (
         <section key={w.seller_id} className="panel stack">
-          <div className="between">
+          <div className="between" style={{ flexWrap: "wrap" }}>
             <div className="stack-sm"><h2>{w.handle ? <Link href={`/workshops/${w.handle}`}>{w.name}</Link> : w.name}</h2><RatingText rating={w.rating} /></div>
             {w.quote ? <span className="total">{kes(w.quote.total)}</span> : <span className="muted">No quote yet</span>}
           </div>
