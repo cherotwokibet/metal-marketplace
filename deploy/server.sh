@@ -87,6 +87,12 @@ configure() {
 
 up() { dc up -d --no-build --wait --wait-timeout 300; }
 
+# Another web server on ports 80 or 443 keeps the shop from starting, so a failed start names it.
+port_users() {
+  echo "Programs using ports 80 and 443:"
+  $(command -v sudo || true) ss -Htanp '( sport = :80 or sport = :443 )' || true
+}
+
 release() {
   need_env
   if [ -n "$(dc ps -q --status running postgres)" ]; then backup; fi
@@ -100,7 +106,7 @@ release() {
   done
   # One at a time, to stay within a small server's memory.
   dc build api && dc build storefront
-  up || { dc ps -a; dc logs --tail 40 migrate api storefront; fail "the new version did not start. Try: rollback"; }
+  up || { dc ps -a; dc logs --tail 40 migrate api storefront; port_users; fail "the new version did not start. Try: rollback"; }
   docker image prune -f >/dev/null
   docker builder prune -f --filter until=336h >/dev/null
   if [ -z "$(setting MEDUSA_PUBLISHABLE_KEY)" ]; then say "Started. Next: first-setup you@example.com"; else check; fi
