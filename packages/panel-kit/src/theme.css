@@ -1,5 +1,6 @@
 /* The shop's look on Mercur's panels. It changes the colour and shape settings those panels already read, not their files. */
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@acme/map-pin/pin.css";
 
 :root:root {
   --font-heading: "Archivo Variable", Inter, sans-serif;
@@ -64,3 +65,7 @@ input:invalid:not(:user-invalid):not(:focus-visible),
 textarea:invalid:not(:user-invalid):not(:focus-visible) {
   box-shadow: var(--borders-base) !important;
 }
+
+/* The map pin beside the panels' small form text. */
+.pin-row { font-size: 13px; }
+.pin-hint { font-size: 12px; }

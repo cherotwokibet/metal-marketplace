@@ -9,6 +9,7 @@ Buyers in Eldoret order construction metalwork by size, or ask workshops for quo
 | Workshop panel | `apps/vendor` | http://localhost:7001 |
 | Backend and API (Medusa 2 and Mercur 2.5) | `packages/api` | http://localhost:9000 |
 | Shared pieces of both panels | `packages/panel-kit` | |
+| Map pin for addresses, used by all three | `packages/map-pin` | |
 
 Guides: [staff, English and Swahili](docs/staff-guide.md), [managers](docs/admin-manual.md), [launch and handover](docs/handover.md), [the free online demo](docs/demo.md).
 

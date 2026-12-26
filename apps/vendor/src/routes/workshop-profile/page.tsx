@@ -1,4 +1,4 @@
-import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, Stack, uploadFiles, useAction, useCall, useData, useForm } from "@acme/panel-kit"
+import { Card, Columns, day, Facts, Field, FilePicker, Form, kes, Load, Photos, PlacePin, spotOf, Stack, uploadFiles, useAction, useCall, useData, useForm } from "@acme/panel-kit"
 import { BuildingStorefront } from "@medusajs/icons"
 import { Input } from "@medusajs/ui"
 import type { RouteConfig, RouteHandle } from "@mercurjs/dashboard-sdk"
@@ -9,7 +9,7 @@ export const config: RouteConfig = { label: "Workshop details", icon: BuildingSt
 export const handle: RouteHandle = { permissions: "metal_profile:view" }
 
 type Profile = {
-  phone: string | null; till_number: string | null; address: string | null; opening_hours: string | null; categories: string[] | null; work_photos: string[] | null
+  phone: string | null; till_number: string | null; address: string | null; lat: number | null; lng: number | null; opening_hours: string | null; categories: string[] | null; work_photos: string[] | null
   verified_at: string | null; trial_ends_at: string | null; trial_order_limit: number | null; commission_catalogue_bps: number; commission_custom_bps: number
 }
 type Data = { profile: Profile | null; commission: { id: string; amount: number; status: "due" | "invoiced" | "paid" }[] }
@@ -24,6 +24,7 @@ function DetailsForm({ profile: p, commission }: Data) {
   const act = useAction()
   const [files, setFiles] = useState<File[]>([])
   const f = useForm({ phone: p?.phone ?? "", till: p?.till_number ?? "", address: p?.address ?? "", hours: p?.opening_hours ?? "", categories: (p?.categories ?? []).join(", ") })
+  const [spot, setSpot] = useState(spotOf(p))
   const v = f.values
   const owed = (status: string) => commission.filter((c) => c.status === status).reduce((n, c) => n + c.amount, 0)
   const inTrial = p?.trial_ends_at && new Date(p.trial_ends_at) > new Date()
@@ -41,7 +42,7 @@ function DetailsForm({ profile: p, commission }: Data) {
           done: "Details saved",
           run: async () => {
             await call("profile", {
-              phone: v.phone.trim() || null, till_number: v.till.trim() || null, address: v.address, opening_hours: v.hours,
+              phone: v.phone.trim() || null, till_number: v.till.trim() || null, address: v.address, lat: spot?.lat ?? null, lng: spot?.lng ?? null, opening_hours: v.hours,
               categories: v.categories.split(",").map((c) => c.trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean),
               ...(files.length && { work_photos: [...(p?.work_photos ?? []), ...(await uploadFiles(call, files))] }),
             })
@@ -51,7 +52,7 @@ function DetailsForm({ profile: p, commission }: Data) {
           <Columns min={220}>
             <Field label="Phone" hint="We send your alerts here"><Input {...f.bind("phone")} type="tel" /></Field>
             <Field label="M-Pesa till"><Input {...f.bind("till")} inputMode="numeric" /></Field>
-            <Field label="Address"><Input {...f.bind("address")} /></Field>
+            <Stack gap={8}><Field label="Address"><Input {...f.bind("address")} /></Field><PlacePin value={spot} onChange={setSpot} hint="Buyers and riders use it to find you" /></Stack>
             <Field label="Opening hours"><Input {...f.bind("hours")} placeholder="Mon to Sat, 8 am to 6 pm" /></Field>
           </Columns>
           <Field label="Kinds of work you do" hint="With commas: windows, doors, gates, grills, curtain-rods, railings, accessories, structures"><Input {...f.bind("categories")} /></Field>

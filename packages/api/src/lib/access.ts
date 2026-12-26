@@ -137,6 +137,7 @@ const ADMIN_RULES: Rule[] = [
   // Identity documents and the tick that buyers trust.
   ["*", /^\/workshops\/[^/]+\/(documents|verify)(\/|$)/, "metal_workshops", "manage"],
   ["*", /^\/workshops\//, "metal_workshops", "edit"],
+  ["POST", /^\/place$/, "metal_workshops", "edit"],
   ["GET", /^\/item-media$/, "products", "view"],
   ["POST", /^\/item-media\//, "products", "edit"],
   ["GET", /^\/zones$/, "metal_zones", "view"],
@@ -169,6 +170,7 @@ const VENDOR_RULES: Rule[] = [
   ["POST", /^\/site-jobs\//, "metal_orders", "edit"],
   ["GET", /^\/profile$/, "metal_profile", "view"],
   ["POST", /^\/profile$/, "metal_profile", "edit"],
+  ["POST", /^\/place$/, "metal_profile", "edit"],
   ["POST", /^\/uploads(\/video)?$/, "metal_orders", "view"],
 ]
 

@@ -1,4 +1,4 @@
-import { Card, Columns, day, Field, FilePicker, Form, Load, Photos, readFile, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
+import { Card, Columns, day, Field, FilePicker, Form, Load, Photos, PlacePin, readFile, spotOf, Row, Select, Stack, useAction, useCall, useData, useForm, whole } from "@acme/panel-kit"
 import { Button, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { useState } from "react"
 import type { RouteHandle } from "@mercurjs/dashboard-sdk"
@@ -39,13 +39,14 @@ function Checks({ workshop: w }: { workshop: WorkshopRow }) {
     trial_order_limit: p?.trial_order_limit?.toString() ?? "", catalogue: percent(p?.commission_catalogue_bps ?? 1000), custom: percent(p?.commission_custom_bps ?? 700),
     anchor: p?.is_anchor ? "yes" : "no",
   })
+  const [spot, setSpot] = useState(spotOf(p))
   const v = f.values
   const orNull = (text: string) => text.trim() || null
   const save = () => act.mutate({
     done: "Details saved",
     run: () => call(`workshops/${w.id}`, {
       owner_name: orNull(v.owner_name), owner_id_number: orNull(v.owner_id_number), kra_pin: orNull(v.kra_pin), is_vat_registered: v.vat === "yes",
-      phone: orNull(v.phone), till_number: orNull(v.till_number), address: orNull(v.address), opening_hours: orNull(v.opening_hours),
+      phone: orNull(v.phone), till_number: orNull(v.till_number), address: orNull(v.address), lat: spot?.lat ?? null, lng: spot?.lng ?? null, opening_hours: orNull(v.opening_hours),
       categories: v.categories.split(",").map((c) => c.trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean),
       visit_date: orNull(v.visit_date), visit_note: orNull(v.visit_note), trial_order_limit: whole(v.trial_order_limit), is_anchor: v.anchor === "yes",
       commission_catalogue_bps: Math.round(Number(v.catalogue) * 100), commission_custom_bps: Math.round(Number(v.custom) * 100),
@@ -93,7 +94,7 @@ function Checks({ workshop: w }: { workshop: WorkshopRow }) {
             <Field label="VAT registered"><Select value={v.vat} onChange={(vat) => f.set({ vat })} options={[["no", "No"], ["yes", "Yes"]]} /></Field>
             <Field label="Phone for alerts"><Input {...f.bind("phone")} type="tel" /></Field>
             <Field label="M-Pesa till"><Input {...f.bind("till_number")} inputMode="numeric" /></Field>
-            <Field label="Address"><Input {...f.bind("address")} /></Field>
+            <Stack gap={8}><Field label="Address"><Input {...f.bind("address")} /></Field><PlacePin value={spot} onChange={setSpot} hint="Needed before you can verify them. Set it while you are there." /></Stack>
             <Field label="Opening hours"><Input {...f.bind("opening_hours")} /></Field>
             <Field label="Date visited"><Input {...f.bind("visit_date")} type="date" /></Field>
             <Field label="Largest order during trial (KES)" hint="Empty means no limit"><Input {...f.bind("trial_order_limit")} inputMode="numeric" /></Field>

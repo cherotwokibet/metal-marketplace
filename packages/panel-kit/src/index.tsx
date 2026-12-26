@@ -1,4 +1,5 @@
 /** What the staff panel and the workshop panel share: calls to our own routes, wording and form pieces. */
+import { PinField, PinLink, type Spot, spotOf } from "@acme/map-pin"
 import { Button, Container, Heading, Label, StatusBadge, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, type FormEvent, type ReactNode, useContext, useState } from "react"
@@ -126,6 +127,16 @@ export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
     ))}
   </dl>
 )
+
+/** A link for the "Map" row of `Facts`. Without a pin there is no row. */
+export const mapFact = (at: Parameters<typeof spotOf>[0]) => { const spot = spotOf(at); return spot && <PinLink spot={spot}>Open location</PinLink> }
+
+/** The map pin for a workshop's address. */
+export function PlacePin({ value, onChange, hint }: { value: Spot | null; onChange: (spot: Spot | null) => void; hint?: string }) {
+  const call = useCall()
+  return <PinField value={value} onChange={onChange} hint={hint} title="Put the pin on the workshop" expand={async (link) => (await call<{ link: string }>("place", { link })).link} />
+}
+export { type Spot, spotOf }
 
 /** One number on a home page. It opens the list behind it, and stands out when somebody has to act. */
 export const Stat = ({ label, value, note, icon, to, act, onOpen }: { label: string; value: string | number; note?: string; icon: ReactNode; to?: string; act?: boolean; onOpen: (to: string) => void }) => {

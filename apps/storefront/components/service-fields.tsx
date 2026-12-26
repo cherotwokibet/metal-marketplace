@@ -2,13 +2,14 @@
 import { kes } from "@/lib/format"
 import { SITE_WORK } from "@/lib/site-work"
 import type { BasketLine, OfferedService, OrderKind } from "@/lib/types"
+import { AddressField, type Place } from "./address-field"
 
 type Props = {
   lines: { key: string; line: BasketLine; offered: OfferedService[] }[]
   chosen: Record<string, OrderKind[]>
   onChange: (key: string, kinds: OrderKind[]) => void
   /** Asked for here when the buyer collects, because then the form has no address yet. */
-  address: { value: string; onChange: (v: string) => void } | null
+  address: { value: Place; onChange: (change: Partial<Place>) => void } | null
 }
 
 /** Installation and other work at the buyer's place, for the items whose workshop does it. */
@@ -41,10 +42,7 @@ export function ServiceFields({ lines, chosen, onChange, address }: Props) {
         </fieldset>
       ))}
       {any && address && (
-        <div className="field">
-          <label htmlFor="work-address">Where will the work be done?</label>
-          <input id="work-address" required maxLength={300} placeholder="Estate or road, house, and nearest landmark" value={address.value} onChange={(e) => address.onChange(e.target.value)} />
-        </div>
+        <AddressField id="work-address" label="Where will the work be done?" {...address} />
       )}
     </section>
   )

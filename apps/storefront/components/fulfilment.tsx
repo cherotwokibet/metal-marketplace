@@ -1,12 +1,10 @@
 "use client"
-import { useState } from "react"
 import { kes } from "@/lib/format"
 import type { Zone } from "@/lib/types"
+import { AddressField, noPlace, type Place } from "./address-field"
 
-export type FulfilmentValue = {
-  method: "pickup" | "delivery" | "courier"; zone_id: string | null; site_address: string; note: string; lat: number | null; lng: number | null
-}
-export const noFulfilment: FulfilmentValue = { method: "pickup", zone_id: null, site_address: "", note: "", lat: null, lng: null }
+export type FulfilmentValue = Place & { method: "pickup" | "delivery" | "courier"; zone_id: string | null; note: string }
+export const noFulfilment: FulfilmentValue = { method: "pickup", zone_id: null, note: "", ...noPlace }
 
 const METHODS = [
   { value: "pickup", title: "Pick it up", text: "Pay at the workshop when you collect." },
@@ -20,18 +18,8 @@ const zoneFees = (z: Zone) => {
 }
 
 export function Fulfilment({ zones, value, onChange }: { zones: Zone[]; value: FulfilmentValue; onChange: (v: FulfilmentValue) => void }) {
-  const [pin, setPin] = useState("")
   const set = (patch: Partial<FulfilmentValue>) => onChange({ ...value, ...patch })
   const areas = zones.filter((z) => z.kind === value.method)
-
-  function sharePin() {
-    setPin("Finding you…")
-    navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => { set({ lat: coords.latitude, lng: coords.longitude }); setPin("Location added") },
-      () => setPin("We couldn't get your location. The address is enough."),
-      { timeout: 10_000 }
-    )
-  }
 
   return (
     <div className="stack">
@@ -54,16 +42,7 @@ export function Fulfilment({ zones, value, onChange }: { zones: Zone[]; value: F
             </select>
             {areas.find((z) => z.id === value.zone_id)?.areas && <span className="hint">{areas.find((z) => z.id === value.zone_id)!.areas}</span>}
           </div>
-          <div className="field">
-            <label htmlFor="address">Address and nearest landmark</label>
-            <input id="address" required maxLength={300} value={value.site_address} onChange={(e) => set({ site_address: e.target.value })} />
-          </div>
-          {value.method === "delivery" && (
-            <div className="row">
-              <button type="button" className="btn plain" onClick={sharePin}>Add my location</button>
-              <span role="status" className="small muted">{pin}</span>
-            </div>
-          )}
+          <AddressField id="address" label="Address and nearest landmark" value={value} onChange={set} />
         </>
       )}
       <div className="field">

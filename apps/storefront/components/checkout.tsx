@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { api, ApiError, hasDesign, lineKey as keyOf, pricedLine, setBasket, useBasket } from "@/lib/client"
 import { dropFiles } from "@/lib/held-files"
 import type { BasketLine, Draft, OrderKind, Zone } from "@/lib/types"
+import { noPlace } from "./address-field"
 import { BasketSummary } from "./basket-summary"
 import { LineDesign } from "./design-fields"
 import { Fulfilment, noFulfilment } from "./fulfilment"
@@ -58,7 +59,7 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
       const { orders } = await api<{ orders: { order_id: string }[] }>("me/orders", {
         key: key.current, buyer_name: name,
         // An address typed before switching to collection isn't needed, unless work is done there.
-        fulfilment: method === "pickup" && !atHome ? { ...fulfilment, site_address: "", lat: null, lng: null } : fulfilment,
+        fulfilment: method === "pickup" && !atHome ? { ...fulfilment, ...noPlace } : fulfilment,
         lines: lines.map((l) => ({ ...pricedLine(l), services: atHome ? services[keyOf(l)] ?? [] : [], design_note: l.design_note, design_files: files[keyOf(l)]?.files })),
       })
       router.push(orders.length === 1 ? `/orders/${orders[0].order_id}?new=1` : "/orders?new=1")
@@ -109,7 +110,7 @@ export function Checkout({ zones, signedIn }: { zones: Zone[]; signedIn: boolean
             <Fulfilment zones={zones} value={fulfilment} onChange={setFulfilment} />
             <ServiceFields lines={lines.map((l) => ({ key: keyOf(l), line: l, offered: offeredFor(l) }))} chosen={services}
               onChange={(k, kinds) => setServices((all) => ({ ...all, [k]: kinds }))}
-              address={method === "pickup" ? { value: fulfilment.site_address, onChange: (site_address) => setFulfilment({ ...fulfilment, site_address }) } : null} />
+              address={method === "pickup" ? { value: fulfilment, onChange: (change) => setFulfilment({ ...fulfilment, ...change }) } : null} />
             <p className="notice">You don't pay now. We'll call you to check the sizes before the workshop starts.{wished && " Then the workshop writes down the design, price and date, and starts only when you agree."}</p>
             {error && <p role="alert" className="error">{error}</p>}
             <button className="btn wide" disabled={busy || uploading}>{busy ? "Placing your order…" : uploading ? "Waiting for your files…" : "Place order"}</button>

@@ -26,7 +26,7 @@ export type SiteKind = OrderKind | "repair" | "repaint" | "servicing"
 export type OfferedService = { kind: OrderKind; price: number | null; note: string | null }
 export type SiteJob = {
   id: string; kind: SiteKind; status: "asked" | "offered" | "agreed" | "done" | "cancelled"; covers: string; price: number | null; files: string[] | null
-  site_address: string | null; wanted_on: string | null; visit_on: string | null; offer_note: string | null
+  site_address: string | null; lat: number | null; lng: number | null; wanted_on: string | null; visit_on: string | null; offer_note: string | null
   done_at: string | null; done_note: string | null; done_photos: string[] | null; cancel_reason: string | null
   payment: { amount: number; method: string; mpesa_code: string | null; received_at: string } | null
 }
@@ -75,7 +75,7 @@ export type JobSheet = {
 }
 
 export type Order = OrderRow & {
-  code: string | null; site_address: string | null; zone_name: string | null; cancel_reason: string | null
+  code: string | null; site_address: string | null; lat: number | null; lng: number | null; zone_name: string | null; cancel_reason: string | null
   rider_name: string | null; rider_phone: string | null; warranty_until: string | null; my_rating: number | null
   items: { id: string; title: string; subtitle: string | null; quantity: number; unit_price: number; metadata: { design_note?: string; design_files?: string[] } | null }[]
   job_sheets: JobSheet[]
@@ -99,7 +99,7 @@ export type Quote = {
 export type QuoteRequest = {
   id: string; display_id: number; item_type: string; description: string; category: string; status: "open" | "accepted" | "cancelled"
   width_mm: number | null; height_mm: number | null; quantity: number; material: string; gauge: string | null; finish: string | null
-  site_address: string; photos: string[] | null; site_work: OrderKind[] | null; created_at: string; order_id: string | null; quote_count?: number
+  site_address: string; lat: number | null; lng: number | null; photos: string[] | null; site_work: OrderKind[] | null; created_at: string; order_id: string | null; quote_count?: number
   workshops: {
     seller_id: string; name: string; handle: string | null; rating: Rating; quote: Quote | null
     messages: { id: string; sender: "buyer" | "workshop"; body: string; created_at: string }[]

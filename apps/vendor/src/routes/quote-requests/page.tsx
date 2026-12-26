@@ -1,4 +1,4 @@
-import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, Phone, Photos, Row, Select, SITE_NAMES, type SiteKind, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
+import { Card, Columns, day, dayTime, Facts, Field, Form, kes, Load, mapFact, Phone, Photos, Row, Select, SITE_NAMES, type SiteKind, Stack, useAction, useCall, useData, useForm, useMay, whole } from "@acme/panel-kit"
 import { DocumentText } from "@medusajs/icons"
 import { Button, IconButton, Input, StatusBadge, Text, Textarea } from "@medusajs/ui"
 import { XMark } from "@medusajs/icons"
@@ -13,7 +13,7 @@ export const handle: RouteHandle = { permissions: "metal_quotes:view" }
 type Line = { kind: string; label: string; amount: number }
 type Request = {
   id: string; item_type: string; description: string; category: string; width_mm: number | null; height_mm: number | null; quantity: number
-  material: string; gauge: string | null; finish: string | null; photos: string[] | null; site_address: string; needed_by: string | null; site_work: SiteKind[] | null
+  material: string; gauge: string | null; finish: string | null; photos: string[] | null; site_address: string; lat: number | null; lng: number | null; needed_by: string | null; site_work: SiteKind[] | null
   status: "open" | "accepted" | "cancelled"; created_at: string; won: boolean; buyer_name: string; buyer_phone: string | null; order_id: string | null
   quote: {
     total: number; lines: Line[]; deposit_percent: number; lead_time_days: number; warranty_days: number; size_class: string; includes_delivery: boolean
@@ -53,7 +53,7 @@ function RequestCard({ request: r }: { request: Request }) {
         <Text style={{ whiteSpace: "pre-line" }}>{r.description}</Text>
         <Facts rows={[
           ["Size", r.width_mm && `${r.width_mm}${r.height_mm ? ` × ${r.height_mm}` : ""} mm`], ["Quantity", r.quantity],
-          ["Material", [r.material, r.gauge].filter(Boolean).join(", ")], ["Finish", r.finish], ["Also price", r.site_work?.map((k) => SITE_NAMES[k]).join(", ")], ["Where", r.site_address],
+          ["Material", [r.material, r.gauge].filter(Boolean).join(", ")], ["Finish", r.finish], ["Also price", r.site_work?.map((k) => SITE_NAMES[k]).join(", ")], ["Where", r.site_address], ["Map", mapFact(r)],
           ["Needed by", r.needed_by && day(r.needed_by)], ["Phone", r.buyer_phone && <Phone number={r.buyer_phone} />],
           ["Order", r.order_id && <Link className="text-ui-fg-interactive" to={`/metal-orders/${r.order_id}`}>Open the order</Link>],
         ]} />

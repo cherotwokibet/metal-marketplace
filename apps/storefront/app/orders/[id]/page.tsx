@@ -1,3 +1,5 @@
+import { PinLink } from "@acme/map-pin"
+import { spotOf } from "@acme/map-pin/place"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Conversation } from "@/components/conversation"
@@ -112,10 +114,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
               {contact.opening_hours && <p className="muted">{contact.opening_hours}</p>}
               {contact.phone && <p>Phone: <a href={`tel:${contact.phone}`}>{contact.phone}</a></p>}
               {contact.till_number && o.due > 0 && <p>M-Pesa till: <strong className="num">{contact.till_number}</strong></p>}
-              {contact.lat && contact.lng && <p><a href={`https://www.google.com/maps/search/?api=1&query=${contact.lat},${contact.lng}`}>Open in maps</a></p>}
+              {spotOf(contact) && <p><PinLink spot={spotOf(contact)} /></p>}
             </section>
           )}
-          {o.site_address && <section className="panel stack-sm"><h2>{o.method === "pickup" ? "Your place" : "Delivering to"}</h2><p>{o.site_address}</p></section>}
+          {o.site_address && <section className="panel stack-sm"><h2>{o.method === "pickup" ? "Your place" : "Delivering to"}</h2><p>{o.site_address}</p>{spotOf(o) && <p><PinLink spot={spotOf(o)}>See the pin you gave</PinLink></p>}</section>}
           {o.warranty_until && <p className="muted">Workmanship is covered until {day(o.warranty_until)}.</p>}
         </div>
       </div>

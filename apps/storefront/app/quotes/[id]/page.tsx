@@ -1,3 +1,5 @@
+import { PinLink } from "@acme/map-pin"
+import { spotOf } from "@acme/map-pin/place"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -34,7 +36,7 @@ export default async function QuotePage({ params, searchParams }: Props) {
             <dt>Quantity</dt><dd>{r.quantity}</dd><dt>Material</dt><dd>{r.material}</dd>
             {r.finish && <><dt>Finish</dt><dd>{r.finish}</dd></>}
             {!!r.site_work?.length && <><dt>At your place</dt><dd>{r.site_work.map((k) => SITE_WORK[k].name).join(", ")}</dd></>}
-            <dt>For</dt><dd>{r.site_address}</dd>
+            <dt>For</dt><dd>{r.site_address} <PinLink spot={spotOf(r)}>See the pin</PinLink></dd>
           </dl>
           <Media files={r.photos} alt="Your design" />
         </section>

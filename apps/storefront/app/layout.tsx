@@ -1,4 +1,5 @@
 import "@fontsource-variable/archivo/wdth.css"
+import "@acme/map-pin/pin.css"
 import "./globals.css"
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
